@@ -1,0 +1,131 @@
+/* Tenderly Design System — Phase 3 & Phase 4 CSS Custom Properties */
+:root {
+  /* Navigation & Brand Navy */
+  --color-nav-bg: #0f172a;
+  --color-nav-surface: #1e293b;
+  --color-nav-border: #334155;
+  --color-nav-text: #f8fafc;
+  --color-nav-text-muted: #94a3b8;
+
+  /* Primary Actions (#0F766E achieves >= 5.3:1 WCAG AA contrast for white button text) */
+  --color-primary: #0f766e;
+  --color-primary-hover: #115e59;
+  --color-primary-active: #134e4a;
+  --color-accent: #0d9488;
+  --color-primary-subtle: #f0fdfa;
+  --color-on-primary: #ffffff;
+
+  /* Surfaces & Borders */
+  --color-bg: #f8fafc;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f1f5f9;
+  --color-border: #e2e8f0;
+  --color-border-strong: #cbd5e1;
+
+  /* Typography Colors */
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #475569;
+  --color-text-muted: #64748b;
+
+  /* Semantic Statuses */
+  --color-success: #047857;
+  --color-success-bg: #ecfdf5;
+  --color-success-border: #a7f3d0;
+
+  --color-warning: #b45309;
+  --color-warning-bg: #fffbeb;
+  --color-warning-border: #fde68a;
+
+  --color-error: #b91c1c;
+  --color-error-hover: #991b1b;
+  --color-error-bg: #fef2f2;
+  --color-error-border: #fecaca;
+
+  --color-info: #0369a1;
+  --color-info-bg: #f0f9ff;
+  --color-info-border: #bae6fd;
+
+  /* Procurement Lifecycle Semantic Colors */
+  --color-status-draft-fg: #475569;
+  --color-status-draft-bg: #f1f5f9;
+  --color-status-published-fg: #047857;
+  --color-status-published-bg: #ecfdf5;
+  --color-status-closed-fg: #b45309;
+  --color-status-closed-bg: #fffbeb;
+  --color-status-eval-fg: #0369a1;
+  --color-status-eval-bg: #f0f9ff;
+  --color-status-awarded-fg: #0f766e;
+  --color-status-awarded-bg: #ccfbf1;
+  --color-status-cancelled-fg: #b91c1c;
+  --color-status-cancelled-bg: #fef2f2;
+
+  /* Focus */
+  --color-focus-ring: #0d9488;
+  --focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px var(--color-focus-ring);
+
+  /* Typography */
+  --font-heading:
+    'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --text-display-size: 2rem;
+  --text-display-lh: 2.5rem;
+  --text-page-size: 1.5rem;
+  --text-page-lh: 2rem;
+  --text-section-size: 1.125rem;
+  --text-section-lh: 1.625rem;
+  --text-body-size: 0.875rem;
+  --text-body-lh: 1.375rem;
+  --text-small-size: 0.75rem;
+  --text-small-lh: 1.125rem;
+  --text-table-size: 0.8125rem;
+  --text-table-lh: 1.25rem;
+
+  /* Spacing Scale (4px base) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+
+  --layout-page-padding: 1.5rem;
+  --layout-card-padding: 1.25rem;
+  --layout-form-gap: 1rem;
+  --table-cell-padding-y: 0.625rem;
+  --table-cell-padding-x: 0.75rem;
+
+  /* Radius & Elevation */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 9999px;
+
+  --shadow-sm: 0 1px 2px 0 rgb(15 23 42 / 0.05);
+  --shadow-md: 0 4px 6px -1px rgb(15 23 42 / 0.07), 0 2px 4px -2px rgb(15 23 42 / 0.05);
+  --shadow-lg: 0 10px 15px -3px rgb(15 23 42 / 0.1), 0 4px 6px -4px rgb(15 23 42 / 0.06);
+
+  /* Icons & Motion */
+  --icon-sm: 16px;
+  --icon-md: 20px;
+  --icon-lg: 24px;
+  --duration-instant: 100ms;
+  --duration-fast: 150ms;
+  --duration-base: 210ms;
+  --duration-page: 250ms;
+  --duration-hero: 500ms;
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-instant: 0ms;
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-page: 0ms;
+    --duration-hero: 0ms;
+  }
+}
