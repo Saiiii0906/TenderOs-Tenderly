@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Tenderly — Design System &amp; Component Specimen</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-container": "#f4fffc",
+            "tertiary-fixed-dim": "#93ccff",
+            "surface-tint": "#006a61",
+            "surface-variant": "#e0e3e5",
+            "secondary-container": "#dae2fd",
+            "inverse-primary": "#6bd8cb",
+            "on-tertiary": "#ffffff",
+            "surface-container-high": "#e6e8ea",
+            "on-secondary": "#ffffff",
+            "surface-bright": "#f7f9fb",
+            "on-primary-fixed-variant": "#005049",
+            "secondary-fixed-dim": "#bec6e0",
+            "secondary-fixed": "#dae2fd",
+            "on-surface-variant": "#3d4947",
+            "tertiary-fixed": "#cce5ff",
+            "surface-container-low": "#f2f4f6",
+            "surface-container-lowest": "#ffffff",
+            "tertiary": "#006194",
+            "error-container": "#ffdad6",
+            "surface": "#f7f9fb",
+            "background": "#f7f9fb",
+            "on-primary-fixed": "#00201d",
+            "on-surface": "#191c1e",
+            "error": "#ba1a1a",
+            "on-primary": "#ffffff",
+            "tertiary-container": "#007bb9",
+            "surface-container-highest": "#e0e3e5",
+            "outline": "#6d7a77",
+            "surface-container": "#eceef0",
+            "on-background": "#191c1e",
+            "primary-container": "#008378",
+            "outline-variant": "#bcc9c6",
+            "surface-dim": "#d8dadc",
+            "secondary": "#565e74",
+            "on-error-container": "#93000a",
+            "inverse-on-surface": "#eff1f3",
+            "on-tertiary-container": "#fdfcff",
+            "primary-fixed-dim": "#6bd8cb",
+            "on-tertiary-fixed-variant": "#004b73",
+            "inverse-surface": "#2d3133",
+            "on-secondary-container": "#5c647a",
+            "on-secondary-fixed": "#131b2e",
+            "on-tertiary-fixed": "#001d31",
+            "on-error": "#ffffff",
+            "on-secondary-fixed-variant": "#3f465c",
+            "primary": "#00685f",
+            "primary-fixed": "#89f5e7"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": ["IBM Plex Sans"],
+            "display": ["IBM Plex Sans"],
+            "body": ["Inter"],
+            "label": ["Inter"]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
+<!-- SideNavBar -->
+<aside class="bg-inverse-surface dark:bg-surface-container-lowest border-r border-outline-variant dark:border-outline fixed top-0 left-0 h-screen w-64 flex flex-col justify-between p-4 z-40">
+<div>
+<!-- Brand Header -->
+<div class="flex items-center gap-3 px-2 py-2 mb-6">
+<div class="w-9 h-9 rounded-lg bg-primary flex items-center justify-center text-on-primary shrink-0">
+<span class="material-symbols-outlined text-xl" data-icon="verified_user">verified_user</span>
+</div>
+<div class="min-w-0">
+<div class="text-xl font-bold font-headline text-inverse-on-surface dark:text-on-surface tracking-tight leading-tight">Tenderly</div>
+<div class="text-xs text-surface-variant dark:text-on-surface-variant truncate">Procurement Workspace</div>
+</div>
+</div>
+<!-- Navigation Links -->
+<nav aria-label="Primary Sidebar" class="space-y-1">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-surface-variant dark:text-on-surface-variant hover:bg-surface-variant/10 dark:hover:bg-surface-variant hover:text-inverse-on-surface dark:hover:text-on-surface transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="dashboard">dashboard</span>
+<span>Dashboard</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-surface-variant dark:text-on-surface-variant hover:bg-surface-variant/10 dark:hover:bg-surface-variant hover:text-inverse-on-surface dark:hover:text-on-surface transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="description">description</span>
+<span>Tenders</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-surface-variant dark:text-on-surface-variant hover:bg-surface-variant/10 dark:hover:bg-surface-variant hover:text-inverse-on-surface dark:hover:text-on-surface transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="fact_check">fact_check</span>
+<span>Evaluations</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-surface-variant dark:text-on-surface-variant hover:bg-surface-variant/10 dark:hover:bg-surface-variant hover:text-inverse-on-surface dark:hover:text-on-surface transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="emoji_events">emoji_events</span>
+<span>Awards</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-surface-variant dark:text-on-surface-variant hover:bg-surface-variant/10 dark:hover:bg-surface-variant hover:text-inverse-on-surface dark:hover:text-on-surface transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="history">history</span>
+<span>Audit Trail</span>
+</a>
+<a aria-current="page" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm bg-surface-variant/10 text-inverse-on-surface dark:text-primary font-semibold transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="settings" data-weight="fill" style="font-variation-settings: 'FILL' 1;">settings</span>
+<span>Settings</span>
+</a>
+</nav>
+</div>
+<!-- Bottom Workspace Status -->
+<div class="pt-4 border-t border-outline-variant/20">
+<div class="px-3 py-2.5 rounded-lg bg-surface-variant/10">
+<div class="flex items-center gap-2 text-xs font-medium text-inverse-on-surface">
+<span class="w-2 h-2 rounded-full bg-primary-fixed-dim"></span>
+<span>ISO-27001 Sealed Vault</span>
+</div>
+<p class="text-xs text-surface-variant mt-1">v2.14.0 · Design System</p>
+</div>
+</div>
+</aside>
+<!-- Main Shell Wrapper -->
+<div class="pl-64 min-h-screen flex flex-col">
+<!-- TopNavBar -->
+<header class="bg-surface-container-lowest dark:bg-inverse-surface shadow-sm dark:shadow-none sticky top-0 w-full flex justify-between items-center px-6 py-3 z-30">
+<!-- Left: Organization Switcher & Breadcrumbs -->
+<div class="flex items-center gap-4">
+<div class="relative">
+<button class="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-low hover:bg-surface-container text-sm font-semibold font-headline text-on-surface dark:text-inverse-on-surface transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary" id="org-switcher-btn" type="button">
+<span class="material-symbols-outlined text-base text-primary" data-icon="domain">domain</span>
+<span>Northstar Public Transit Authority — Buyer</span>
+<span class="material-symbols-outlined text-base text-on-surface-variant" data-icon="expand_more">expand_more</span>
+</button>
+<div class="hidden absolute left-0 mt-1.5 w-80 bg-surface-container-lowest border border-outline-variant rounded-lg shadow-md py-1.5 z-50" id="org-switcher-menu">
+<div class="px-3 py-1.5 text-xs font-semibold text-on-surface-variant">Switch Organization</div>
+<button class="w-full text-left px-3 py-2 text-sm font-medium text-primary bg-primary-fixed/30 flex items-center justify-between" type="button">
+<span>Northstar Public Transit Authority — Buyer</span>
+<span class="material-symbols-outlined text-base" data-icon="check">check</span>
+</button>
+<button class="w-full text-left px-3 py-2 text-sm text-on-surface hover:bg-surface-container-low" type="button">
+<span>Metro Regional Infrastructure — Auditor</span>
+</button>
+</div>
+</div>
+<span class="text-outline-variant">/</span>
+<nav aria-label="Breadcrumb" class="flex items-center gap-1.5 text-sm text-on-surface-variant">
+<a class="hover:text-on-surface transition-colors" href="#">Workspace</a>
+<span class="material-symbols-outlined text-sm" data-icon="chevron_right">chevron_right</span>
+<span class="font-medium text-on-surface">Design System &amp; Component Specimen</span>
+</nav>
+</div>
+<!-- Right: Notification Bell & User Profile -->
+<div class="flex items-center gap-3">
+<button aria-label="Notifications" class="relative p-2 rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-surface-variant/10 hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary" type="button">
+<span class="material-symbols-outlined text-xl" data-icon="notifications">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-error ring-2 ring-surface-container-lowest"></span>
+</button>
+<div class="h-6 w-px bg-outline-variant"></div>
+<button class="flex items-center gap-2.5 pl-1 pr-2 py-1 rounded-lg hover:bg-surface-container transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary" type="button">
+<div class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center text-xs font-semibold font-headline">
+            EC
+          </div>
+<div class="text-left hidden sm:block">
+<div class="text-xs font-semibold text-on-surface leading-tight">Elena Vance</div>
+<div class="text-xs text-on-surface-variant leading-tight">Lead Procurement Officer</div>
+</div>
+<span class="material-symbols-outlined text-base text-on-surface-variant" data-icon="expand_more">expand_more</span>
+</button>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-1 p-6 max-w-7xl w-full mx-auto space-y-6">
+<!-- Page Header -->
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-2">
+<div>
+<h1 class="text-2xl font-bold font-headline text-on-surface tracking-tight">Design System &amp; Component Specimen</h1>
+<p class="text-sm text-on-surface-variant mt-1">Enterprise procurement UI primitives, semantic status tokens, and human-in-the-loop AI verification patterns.</p>
+</div>
+<div class="flex items-center gap-2">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-surface-container-low border border-outline-variant text-on-surface-variant tabular-nums">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+            1440px Desktop Grid
+          </span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-surface-container-low border border-outline-variant text-on-surface-variant">
+            Light Mode
+          </span>
+</div>
+</div>
+<!-- Bento Grid Row 1: Buttons Matrix (7 cols) & Status Badges (5 cols) -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+<!-- 1. Buttons Matrix -->
+<section class="lg:col-span-7 bg-surface-container-lowest border border-outline-variant rounded-xl p-6">
+<div class="flex items-center justify-between mb-4">
+<div>
+<h2 class="text-base font-semibold font-headline text-on-surface">1. Buttons</h2>
+<p class="text-xs text-on-surface-variant mt-0.5">Action hierarchy across Default, Hover, and Disabled states.</p>
+</div>
+<span class="text-xs font-medium text-on-surface-variant bg-surface-container-low px-2 py-0.5 rounded">2px Focus Ring</span>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-outline-variant text-xs font-medium text-on-surface-variant">
+<th class="py-2.5 pr-4">Variant</th>
+<th class="py-2.5 px-3">Default</th>
+<th class="py-2.5 px-3">Hover</th>
+<th class="py-2.5 pl-3">Disabled</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/60 text-sm">
+<tr>
+<td class="py-3.5 pr-4 font-medium text-on-surface">Primary</td>
+<td class="py-3.5 px-3">
+<button class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-on-primary text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2" type="button">
+                      Publish Tender
+                    </button>
+</td>
+<td class="py-3.5 px-3">
+<button class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary-container text-on-primary-container text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2" type="button">
+                      Publish Tender
+                    </button>
+</td>
+<td class="py-3.5 pl-3">
+<button class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-surface-container-high text-on-surface-variant/50 text-xs font-medium cursor-not-allowed" disabled="" type="button">
+                      Publish Tender
+                    </button>
+</td>
+</tr>
+<tr>
+<td class="py-3.5 pr-4 font-medium text-on-surface">Secondary</td>
+<td class="py-3.5 px-3">
+<button class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2" type="button">
+                      Export CSV
+                    </button>
+</td>
+<td class="py-3.5 px-3">
+<button class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline text-on-surface text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2" type="button">
+                      Export CSV
+                    </button>
+</td>
+<td class="py-3.5 pl-3">
+<button class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/60 text-on-surface-variant/50 text-xs font-medium cursor-not-allowed" disabled="" type="button">
+                      Export CSV
+                    </button>
+</td>
+</tr>
+<tr>
+<td class="py-3.5 pr-4 font-medium text-on-surface">Destructive</td>
+<td class="py-3.5 px-3">
+<button class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-error text-on-error text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-error focus:ring-offset-2" type="button">
+                      Cancel Tender
+                    </button>
+</td>
+<td class="py-3.5 px-3">
+<button class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-on-error-container text-on-error text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-error focus:ring-offset-2" type="button">
+                      Cancel Tender
+                    </button>
+</td>
+<td class="py-3.5 pl-3">
+<button class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-error-container/50 text-on-error-container/50 text-xs font-medium cursor-not-allowed" disabled="" type="button">
+                      Cancel Tender
+                    </button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- 2. Procurement Status Badges -->
+<section class="lg:col-span-5 bg-surface-container-lowest border border-outline-variant rounded-xl p-6 flex flex-col justify-between">
+<div>
+<h2 class="text-base font-semibold font-headline text-on-surface">2. Procurement Status Badges</h2>
+<p class="text-xs text-on-surface-variant mt-0.5 mb-5">Semantic status pills paired with explicit text labels and icons.</p>
+<div class="flex flex-wrap gap-2.5">
+<!-- Draft -->
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-surface-container-high text-on-surface-variant">
+<span class="material-symbols-outlined text-sm" data-icon="edit_note">edit_note</span>
+                Draft
+              </span>
+<!-- Published -->
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-tertiary-fixed text-on-tertiary-fixed-variant">
+<span class="material-symbols-outlined text-sm" data-icon="public">public</span>
+                Published
+              </span>
+<!-- Submission Closed -->
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-secondary-container text-on-secondary-fixed">
+<span class="material-symbols-outlined text-sm" data-icon="lock_clock">lock_clock</span>
+                Submission Closed
+              </span>
+<!-- Evaluation -->
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-tertiary-fixed text-on-tertiary-fixed">
+<span class="material-symbols-outlined text-sm" data-icon="fact_check">fact_check</span>
+                Evaluation
+              </span>
+<!-- Awarded -->
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-primary-fixed text-on-primary-fixed-variant">
+<span class="material-symbols-outlined text-sm" data-icon="verified">verified</span>
+                Awarded
+              </span>
+<!-- Cancelled -->
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-error-container text-on-error-container">
+<span class="material-symbols-outlined text-sm" data-icon="cancel">cancel</span>
+                Cancelled
+              </span>
+<!-- Sealed Cover 2 -->
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-inverse-surface text-inverse-on-surface">
+<span class="material-symbols-outlined text-sm" data-icon="enhanced_encryption">enhanced_encryption</span>
+                Sealed Cover 2
+              </span>
+<!-- AI Needs Review -->
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-secondary-fixed text-on-secondary-fixed-variant border border-outline-variant">
+<span class="material-symbols-outlined text-sm" data-icon="rate_review">rate_review</span>
+                AI Needs Review
+              </span>
+</div>
+</div>
+<div class="mt-6 pt-4 border-t border-outline-variant/60 flex items-center justify-between text-xs text-on-surface-variant">
+<span>Accessibility: WCAG AA contrast</span>
+<span>Icon + Label mandatory</span>
+</div>
+</section>
+</div>
+<!-- Bento Grid Row 2: Form Inputs (5 cols) & File Uploader (7 cols) -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+<!-- 3. Form Inputs -->
+<section class="lg:col-span-5 bg-surface-container-lowest border border-outline-variant rounded-xl p-6">
+<h2 class="text-base font-semibold font-headline text-on-surface">3. Form Inputs</h2>
+<p class="text-xs text-on-surface-variant mt-0.5 mb-5">Standard text field, select dropdown, and validation error state.</p>
+<div class="space-y-4">
+<!-- Standard Text Input -->
+<div>
+<label class="block text-xs font-medium text-on-surface mb-1.5" for="tender-title">Tender Reference Title</label>
+<input class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" id="tender-title" type="text" value="RFP-2025-041 Electric Bus Fleet Charging"/>
+</div>
+<!-- Select / Dropdown -->
+<div>
+<label class="block text-xs font-medium text-on-surface mb-1.5" for="procurement-method">Procurement Method</label>
+<select class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" id="procurement-method">
+<option>Two-Envelope Sealed Bid (Cover 1 &amp; 2)</option>
+<option>Open Competitive Bidding</option>
+<option>Framework Agreement</option>
+</select>
+</div>
+<!-- Validation Error State -->
+<div>
+<label class="block text-xs font-medium text-on-surface mb-1.5" for="budget-cap">Maximum Budget Cap (USD)</label>
+<div class="relative">
+<input aria-invalid="true" class="w-full rounded-lg border border-error bg-surface-container-lowest px-3 py-2 pr-9 text-sm text-on-surface tabular-nums focus:border-error focus:outline-none focus:ring-2 focus:ring-error/20" id="budget-cap" type="text" value="-$450,000"/>
+<span class="material-symbols-outlined text-lg text-error absolute right-2.5 top-2" data-icon="error">error</span>
+</div>
+<p class="mt-1.5 text-xs text-error flex items-center gap-1">
+<span>Budget cap must be a positive monetary value.</span>
+</p>
+</div>
+</div>
+</section>
+<!-- 5. File Uploader -->
+<section class="lg:col-span-7 bg-surface-container-lowest border border-outline-variant rounded-xl p-6">
+<div class="flex items-center justify-between mb-4">
+<div>
+<h2 class="text-base font-semibold font-headline text-on-surface">5. File Uploader &amp; Security Scan</h2>
+<p class="text-xs text-on-surface-variant mt-0.5">Automated malware scanning before tender document sealing.</p>
+</div>
+<span class="text-xs text-on-surface-variant tabular-nums">Max 50 MB / PDF, XLSX</span>
+</div>
+<!-- Dropzone -->
+<div class="border border-dashed border-outline rounded-lg bg-surface-container-low p-5 text-center hover:bg-surface-container transition-colors cursor-pointer">
+<span class="material-symbols-outlined text-2xl text-primary mb-1" data-icon="cloud_upload">cloud_upload</span>
+<p class="text-sm font-medium text-on-surface">Drag &amp; drop tender attachments, or <span class="text-primary underline">browse files</span></p>
+<p class="text-xs text-on-surface-variant mt-0.5">SHA-256 checksum generated automatically upon upload</p>
+</div>
+<!-- File List -->
+<div class="mt-4 space-y-2.5">
+<!-- Scanning -->
+<div class="flex items-center justify-between p-3 rounded-lg border border-outline-variant bg-surface-container-lowest">
+<div class="flex items-center gap-3 min-w-0">
+<span class="material-symbols-outlined text-xl text-tertiary" data-icon="description">description</span>
+<div class="min-w-0">
+<p class="text-sm font-medium text-on-surface truncate">Technical_Specs_v3.pdf</p>
+<p class="text-xs text-on-surface-variant tabular-nums">4.2 MB · Uploaded just now</p>
+</div>
+</div>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-tertiary-fixed text-on-tertiary-fixed-variant shrink-0">
+<span class="material-symbols-outlined text-sm animate-spin" data-icon="progress_activity">progress_activity</span>
+                Scanning
+              </span>
+</div>
+<!-- Available -->
+<div class="flex items-center justify-between p-3 rounded-lg border border-outline-variant bg-surface-container-lowest">
+<div class="flex items-center gap-3 min-w-0">
+<span class="material-symbols-outlined text-xl text-primary" data-icon="task">task</span>
+<div class="min-w-0">
+<p class="text-sm font-medium text-on-surface truncate">Pricing_Schedule_Cover2.xlsx</p>
+<p class="text-xs text-on-surface-variant tabular-nums">1.8 MB · SHA-256 verified</p>
+</div>
+</div>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-primary-fixed text-on-primary-fixed-variant shrink-0">
+<span class="material-symbols-outlined text-sm" data-icon="check_circle">check_circle</span>
+                Available
+              </span>
+</div>
+<!-- Quarantined -->
+<div class="flex items-center justify-between p-3 rounded-lg border border-error/40 bg-error-container/20">
+<div class="flex items-center gap-3 min-w-0">
+<span class="material-symbols-outlined text-xl text-error" data-icon="gpp_bad">gpp_bad</span>
+<div class="min-w-0">
+<p class="text-sm font-medium text-on-surface truncate">Vendor_Macro_Form.xlsm</p>
+<p class="text-xs text-error">Blocked: Unsigned VBA macro detected</p>
+</div>
+</div>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-error-container text-on-error-container shrink-0">
+<span class="material-symbols-outlined text-sm" data-icon="shield">shield</span>
+                Quarantined
+              </span>
+</div>
+</div>
+</section>
+</div>
+<!-- 4. Dense Sortable Data Table -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+<div class="px-6 py-4 border-b border-outline-variant flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+<div>
+<h2 class="text-base font-semibold font-headline text-on-surface">4. Dense Sortable Data Table</h2>
+<p class="text-xs text-on-surface-variant mt-0.5">Active procurement tenders with tabular-nums alignment for currency, dates, and evaluation scores.</p>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-xs text-on-surface-variant tabular-nums">Showing 4 of 28 tenders</span>
+</div>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse" id="tenders-table">
+<thead>
+<tr class="bg-surface-container-low border-b border-outline-variant text-xs font-semibold text-on-surface-variant">
+<th class="py-3 px-6">
+<button class="sort-btn inline-flex items-center gap-1 hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D9488] focus-visible:ring-offset-1 rounded" type="button">
+<span>Tender ID</span>
+<span class="material-symbols-outlined text-sm" data-icon="unfold_more">unfold_more</span>
+</button>
+</th>
+<th class="py-3 px-4">Title</th>
+<th class="py-3 px-4">
+<button class="sort-btn inline-flex items-center gap-1 hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D9488] focus-visible:ring-offset-1 rounded" type="button">
+<span>Est. Value</span>
+<span class="material-symbols-outlined text-sm" data-icon="unfold_more">unfold_more</span>
+</button>
+</th>
+<th class="py-3 px-4">
+<button class="sort-btn inline-flex items-center gap-1 hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D9488] focus-visible:ring-offset-1 rounded" type="button">
+<span>Closing Date</span>
+<span class="material-symbols-outlined text-sm" data-icon="unfold_more">unfold_more</span>
+</button>
+</th>
+<th class="py-3 px-4">
+<button class="sort-btn inline-flex items-center gap-1 hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D9488] focus-visible:ring-offset-1 rounded" type="button">
+<span>AI Score</span>
+<span class="material-symbols-outlined text-sm" data-icon="unfold_more">unfold_more</span>
+</button>
+</th>
+<th class="py-3 px-6">Status</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/60 text-sm">
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-3 px-6 font-medium text-primary tabular-nums">TEN-2025-041</td>
+<td class="py-3 px-4 text-on-surface font-medium">Electric Bus Fleet Depot Charging</td>
+<td class="py-3 px-4 text-on-surface tabular-nums">$4,850,000.00</td>
+<td class="py-3 px-4 text-on-surface-variant tabular-nums">2025-05-14</td>
+<td class="py-3 px-4 text-on-surface tabular-nums font-medium">94.2 / 100</td>
+<td class="py-3 px-6">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-tertiary-fixed text-on-tertiary-fixed">
+<span class="material-symbols-outlined text-xs" data-icon="fact_check">fact_check</span>
+                    Evaluation
+                  </span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-3 px-6 font-medium text-primary tabular-nums">TEN-2025-039</td>
+<td class="py-3 px-4 text-on-surface font-medium">Automated Fare Collection Hardware</td>
+<td class="py-3 px-4 text-on-surface tabular-nums">$1,290,000.00</td>
+<td class="py-3 px-4 text-on-surface-variant tabular-nums">2025-04-30</td>
+<td class="py-3 px-4 text-on-surface tabular-nums font-medium">88.5 / 100</td>
+<td class="py-3 px-6">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-inverse-surface text-inverse-on-surface">
+<span class="material-symbols-outlined text-xs" data-icon="enhanced_encryption">enhanced_encryption</span>
+                    Sealed Cover 2
+                  </span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-3 px-6 font-medium text-primary tabular-nums">TEN-2025-034</td>
+<td class="py-3 px-4 text-on-surface font-medium">Station LED Wayfinding &amp; Signage</td>
+<td class="py-3 px-4 text-on-surface tabular-nums">$640,500.00</td>
+<td class="py-3 px-4 text-on-surface-variant tabular-nums">2025-04-12</td>
+<td class="py-3 px-4 text-on-surface tabular-nums font-medium">96.0 / 100</td>
+<td class="py-3 px-6">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary-fixed text-on-primary-fixed-variant">
+<span class="material-symbols-outlined text-xs" data-icon="verified">verified</span>
+                    Awarded
+                  </span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-3 px-6 font-medium text-primary tabular-nums">TEN-2025-028</td>
+<td class="py-3 px-4 text-on-surface font-medium">Rail Track Ultrasonic Inspection</td>
+<td class="py-3 px-4 text-on-surface tabular-nums">$315,000.00</td>
+<td class="py-3 px-4 text-on-surface-variant tabular-nums">2025-05-22</td>
+<td class="py-3 px-4 text-on-surface-variant tabular-nums">Pending</td>
+<td class="py-3 px-6">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-tertiary-fixed text-on-tertiary-fixed-variant">
+<span class="material-symbols-outlined text-xs" data-icon="public">public</span>
+                    Published
+                  </span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- 6. Inline Alert & AI Evidence Citation Card -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+<!-- Inline Alert -->
+<section class="lg:col-span-5 bg-surface-container-lowest border border-outline-variant rounded-xl p-6 flex flex-col justify-between">
+<div>
+<h2 class="text-base font-semibold font-headline text-on-surface mb-4">6. Inline Alert</h2>
+<div class="rounded-lg border border-tertiary/30 bg-tertiary-fixed/40 p-4 flex items-start gap-3" role="alert">
+<span class="material-symbols-outlined text-xl text-tertiary shrink-0 mt-0.5" data-icon="info">info</span>
+<div class="text-sm">
+<h3 class="font-semibold text-on-tertiary-fixed">Cover 2 Financial Envelopes Locked</h3>
+<p class="text-xs text-on-tertiary-fixed-variant mt-1 leading-relaxed">
+                  Financial bids remain cryptographically sealed until all technical evaluations reach 100% committee sign-off.
+                </p>
+</div>
+</div>
+</div>
+<div class="mt-4 pt-3 border-t border-outline-variant/60 text-xs text-on-surface-variant flex items-center justify-between">
+<span>Audit Log ID: #AUD-9921</span>
+<span>Immutable State</span>
+</div>
+</section>
+<!-- AI Evidence Citation Card -->
+<section class="lg:col-span-7 bg-surface-container-lowest border border-outline-variant rounded-xl p-6">
+<div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-xl text-primary" data-icon="psychology">psychology</span>
+<h2 class="text-base font-semibold font-headline text-on-surface">AI Evidence Citation</h2>
+</div>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-secondary-fixed text-on-secondary-fixed-variant border border-outline-variant">
+              AI assists, humans decide
+            </span>
+</div>
+<div class="rounded-lg bg-surface-container-low border border-outline-variant p-4 space-y-3">
+<div class="flex items-center justify-between text-xs">
+<span class="font-medium text-on-surface flex items-center gap-1.5">
+<span class="material-symbols-outlined text-sm text-primary" data-icon="article">article</span>
+                Source: Vendor_A_Technical_Proposal.pdf (Page 14, §3.2)
+              </span>
+<span class="inline-flex items-center gap-1 font-medium text-primary tabular-nums">
+<span class="material-symbols-outlined text-sm" data-icon="verified">verified</span>
+                96% Confidence
+              </span>
+</div>
+<blockquote class="text-sm text-on-surface border-l-2 border-primary pl-3 italic">
+              "All depot chargers comply with ISO 15118-20 bidirectional power transfer and include a 5-year on-site SLA with 4-hour response time."
+            </blockquote>
+<div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+<span class="text-xs text-on-surface-variant" id="review-status">Status: Awaiting human evaluator verification</span>
+<div class="flex items-center gap-2">
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary hover:bg-primary-container text-on-primary text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary" id="verify-citation-btn" type="button">
+<span class="material-symbols-outlined text-sm" data-icon="check">check</span>
+                  Verify Citation
+                </button>
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant hover:bg-surface-container text-on-surface text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary" type="button">
+                  Flag Discrepancy
+                </button>
+</div>
+</div>
+</div>
+</section>
+</div>
+</main>
+</div>
+<script>
+    // Organization switcher toggle
+    const orgBtn = document.getElementById('org-switcher-btn');
+    const orgMenu = document.getElementById('org-switcher-menu');
+    if (orgBtn && orgMenu) {
+      orgBtn.addEventListener('click', () => {
+        orgMenu.classList.toggle('hidden');
+      });
+      document.addEventListener('click', (e) => {
+        if (!orgBtn.contains(e.target) && !orgMenu.contains(e.target)) {
+          orgMenu.classList.add('hidden');
+        }
+      });
+    }
+
+    // Human-in-the-loop citation verification micro-interaction
+    const verifyBtn = document.getElementById('verify-citation-btn');
+    const reviewStatus = document.getElementById('review-status');
+    if (verifyBtn && reviewStatus) {
+      verifyBtn.addEventListener('click', () => {
+        reviewStatus.textContent = 'Status: Verified by Elena Vance (Lead Procurement Officer)';
+        reviewStatus.classList.remove('text-on-surface-variant');
+        reviewStatus.classList.add('text-primary', 'font-medium');
+        verifyBtn.textContent = 'Verified';
+        verifyBtn.disabled = true;
+        verifyBtn.classList.add('opacity-75', 'cursor-default');
+      });
+    }
+  </script>
+</body></html>

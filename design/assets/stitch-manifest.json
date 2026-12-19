@@ -1,0 +1,213 @@
+{
+  "projectId": "9413360732855173637",
+  "projectResource": "projects/9413360732855173637",
+  "projectTitle": "Tenderly — Tender & Procurement Management Platform",
+  "designSystemAsset": "assets/2145528468340565853",
+  "totalScreens": 25,
+  "screens": [
+    {
+      "batch": 1,
+      "id": "0d7906884a4545a994c53fdd06397e86",
+      "title": "Tenderly — Design System & Workspace Shell",
+      "deviceType": "DESKTOP",
+      "exportedPng": "design/assets/01-design-system-shell.png",
+      "exportedHtml": "design/assets/design-system-shell.reference.html",
+      "screenshotResource": "projects/9413360732855173637/files/70818bab80d84f77a98e9383c7c23578",
+      "htmlResource": "projects/9413360732855173637/files/794f52e1bb4346edb845660ae43ae67e"
+    },
+    {
+      "batch": 2,
+      "id": "e056f0b0bb8647fc9925b08416fa3f43",
+      "title": "Tenderly — Public Landing Page",
+      "deviceType": "DESKTOP",
+      "screenshotResource": "projects/9413360732855173637/files/b8e5b2ba92094d628301aa438fb06913",
+      "htmlResource": "projects/9413360732855173637/files/658b51be1f964f318083dfaeb7fcd428"
+    },
+    {
+      "batch": 2,
+      "id": "6524a7dbc9bf4662837cb9496893099a",
+      "title": "Tenderly — Public Tender Catalog",
+      "deviceType": "DESKTOP",
+      "screenshotResource": "projects/9413360732855173637/files/a5ab075aaed5450d9e1340327140ed6c",
+      "htmlResource": "projects/9413360732855173637/files/5d39fb2f8ec1419db5ce0a2b145e8779"
+    },
+    {
+      "batch": 2,
+      "id": "4badca25e4254cc78c6ce4baaff94be4",
+      "title": "Tenderly — Public Tender Detail (TND-2026-104)",
+      "deviceType": "DESKTOP",
+      "screenshotResource": "projects/9413360732855173637/files/8f64e02fae0b4aca8154e2362375f226",
+      "htmlResource": "projects/9413360732855173637/files/e8ac2dc45c8f472daf7248d54770d002"
+    },
+    {
+      "batch": 2,
+      "id": "00a606d5f81a408fbcbc614492d52c7d",
+      "title": "Tenderly — Authentication & Organization Onboarding",
+      "deviceType": "DESKTOP",
+      "screenshotResource": "projects/9413360732855173637/files/382c8023e5334161aa000bfa06cee523",
+      "htmlResource": "projects/9413360732855173637/files/0644cce63c4242368ac218909121fe00"
+    },
+    {
+      "batch": 2,
+      "id": "0af2d3ebb7954d4389350efcbcfdee42",
+      "title": "Tenderly — Public Tender Catalog (Mobile)",
+      "deviceType": "MOBILE",
+      "screenshotResource": "projects/9413360732855173637/files/ce798856723545d3abfbd8e50d17052d",
+      "htmlResource": "projects/9413360732855173637/files/8ac1c9301687496fbc430a1a7b3e1707"
+    },
+    {
+      "batch": 3,
+      "id": "4fa2bd68e38742c88f3dafbbb44e1895",
+      "title": "Tenderly — Procurement Officer Buyer Dashboard",
+      "deviceType": "DESKTOP",
+      "exportedPng": "design/assets/06-buyer-dashboard.png",
+      "screenshotResource": "projects/9413360732855173637/files/1de259a3e8c84e85b5cefc240a4fc83a",
+      "htmlResource": "projects/9413360732855173637/files/5db5b779ee73402da406a4d1c925fa0c"
+    },
+    {
+      "batch": 3,
+      "id": "8e61c08b72664481b9a8dc101af5d17c",
+      "title": "Tenderly — Create Tender Guided Wizard",
+      "deviceType": "DESKTOP",
+      "screenshotResource": "projects/9413360732855173637/files/70f04050998d417cb68eaa7f5f1bcb6d",
+      "htmlResource": "projects/9413360732855173637/files/c7638015fd9a405d909173702df5548e"
+    },
+    {
+      "batch": 3,
+      "id": "5b11af56f93a4cdc9bcc1de420bcb2b1",
+      "title": "Tenderly — Tender Amendment (Corrigendum) Workflow",
+      "deviceType": "DESKTOP",
+      "screenshotResource": "projects/9413360732855173637/files/fa9a8be614614d99b529291a6c0a9099",
+      "htmlResource": "projects/9413360732855173637/files/56f6aefbadf64012b142d887391175db"
+    },
+    {
+      "batch": 3,
+      "id": "162b4642a09940348917ce6c00df7717",
+      "title": "Tenderly — Buyer Clarifications Q&A & Audit Timeline",
+      "deviceType": "DESKTOP",
+      "screenshotResource": "projects/9413360732855173637/files/9a813733da114d06b1ce39ad4aad3ddb",
+      "htmlResource": "projects/9413360732855173637/files/8f3dc4d4987645588e75303aa456474c"
+    },
+    {
+      "batch": 4,
+      "id": "7d557a07171a453e8d38e8868e46b82a",
+      "title": "Tenderly — Vendor Dashboard & Compliance Document Vault",
+      "deviceType": "DESKTOP",
+      "screenshotResource": "projects/9413360732855173637/files/24a493496da345a7b81743c98a5a50dc",
+      "htmlResource": "projects/9413360732855173637/files/89bdebf813f94dc693f31685a75e5351"
+    },
+    {
+      "batch": 4,
+      "id": "cfbd9899cf1747b1ae31280c478f200f",
+      "title": "Tenderly — Vendor Proposal Workspace (Two-Envelope)",
+      "deviceType": "DESKTOP",
+      "screenshotResource": "projects/9413360732855173637/files/2764d4b79b754212be48e41b8c6c7d48",
+      "htmlResource": "projects/9413360732855173637/files/42503982757f4f8590fa012b9b91f8d2"
+    },
+    {
+      "batch": 4,
+      "id": "618a49f3613348fda54cd463d6cfd615",
+      "title": "Tenderly — Vendor Submission Confirmation & Immutable Receipt",
+      "deviceType": "DESKTOP",
+      "screenshotResource": "projects/9413360732855173637/files/87a5535d883c477d9e5dbfc093d9c7ce",
+      "htmlResource": "projects/9413360732855173637/files/7c7c3f4d3bd5453da3f3f960585e556e"
+    },
+    {
+      "batch": 4,
+      "id": "2e59ca3c926d4783bdb3f15569cbf3a8",
+      "title": "Tenderly — Vendor Proposal Submission & Receipt (Mobile)",
+      "deviceType": "MOBILE",
+      "screenshotResource": "projects/9413360732855173637/files/b3ffe8648592450f8e4b919336709e5e",
+      "htmlResource": "projects/9413360732855173637/files/d69469fe4cb94ac8beb78a8547798f03"
+    },
+    {
+      "batch": 5,
+      "id": "dea89c0e416d41a68c086efb27aa9fb3",
+      "title": "Tenderly — Evaluator Queue & COI Gate",
+      "deviceType": "DESKTOP",
+      "screenshotResource": "projects/9413360732855173637/files/246ed98397c3439ca618b959378eb0f1",
+      "htmlResource": "projects/9413360732855173637/files/5e2bbbeb5d5941de8257ba6637f3c6fa"
+    },
+    {
+      "batch": 5,
+      "id": "f5d210780ef14b6a880d67d98cde28ce",
+      "title": "Tenderly — Evaluator Technical Scoring (Cover 1)",
+      "deviceType": "DESKTOP",
+      "screenshotResource": "projects/9413360732855173637/files/a43a9f8c710f47418b3c255b8f00fe68",
+      "htmlResource": "projects/9413360732855173637/files/7ae186a3fef44541a2cdbc2bb43260e2"
+    },
+    {
+      "batch": 5,
+      "id": "f256e27739f74162aa97c1d803186b3a",
+      "title": "Tenderly — Technical Qualification & Cover 2 Financial Evaluation",
+      "deviceType": "DESKTOP",
+      "screenshotResource": "projects/9413360732855173637/files/5d9e5b34f1a24e99a7fad9a981f3bc64",
+      "htmlResource": "projects/9413360732855173637/files/3f8d9eeb4c734d158e3adbe071812d2d"
+    },
+    {
+      "batch": 5,
+      "id": "91937219a00a46a8af79d3ffc23d75ea",
+      "title": "Tenderly — Side-by-Side Proposal Comparison Matrix",
+      "deviceType": "DESKTOP",
+      "screenshotResource": "projects/9413360732855173637/files/e9e85a60a5d0497abac496707e60469a",
+      "htmlResource": "projects/9413360732855173637/files/8bddd28627ed4f32acf7d0b04f0c70e4"
+    },
+    {
+      "batch": 6,
+      "id": "211ecc09a53946778a1730e77f744d5a",
+      "title": "Tenderly — Award Management & Approval Workflow",
+      "deviceType": "DESKTOP",
+      "screenshotResource": "projects/9413360732855173637/files/ed1544a660974db698e34894cae18cf0",
+      "htmlResource": "projects/9413360732855173637/files/2fc8ca97e2f348818ba6f00afd02d9f0"
+    },
+    {
+      "batch": 6,
+      "id": "a7b50bd7d7a946ad8f24c3f0c9bc983b",
+      "title": "Tenderly — Organization Administrator Workspace",
+      "deviceType": "DESKTOP",
+      "screenshotResource": "projects/9413360732855173637/files/86506ae3b9f144ae8dbda55669938618",
+      "htmlResource": "projects/9413360732855173637/files/35cb293168014e748002b5f4dea8338a"
+    },
+    {
+      "batch": 6,
+      "id": "e56df6d475f44d38b097d0853b2f4ba6",
+      "title": "Tenderly — Platform Administrator Governance Console",
+      "deviceType": "DESKTOP",
+      "exportedPng": "design/assets/19-platform-admin-console.png",
+      "screenshotResource": "projects/9413360732855173637/files/e04d68127717460b9db19cc583750033",
+      "htmlResource": "projects/9413360732855173637/files/0415560f7a244db8b8e8b6e8ae842f37"
+    },
+    {
+      "batch": 7,
+      "id": "b71b10b9b7884663bdb0c88f1a56d32b",
+      "title": "Tenderly — AI Tender Summarization & Eligibility Extraction",
+      "deviceType": "DESKTOP",
+      "screenshotResource": "projects/9413360732855173637/files/79545fc3a86c4f5fb04dd94348f5f46b",
+      "htmlResource": "projects/9413360732855173637/files/cb507f703e9647c2ab99ba18a930e263"
+    },
+    {
+      "batch": 7,
+      "id": "3921a31fffd84310ab373c6a8cf45181",
+      "title": "Tenderly — AI Proposal Comparison & Job Lifecycle States",
+      "deviceType": "DESKTOP",
+      "screenshotResource": "projects/9413360732855173637/files/b4f98b62c6034a009926d581deb65c49",
+      "htmlResource": "projects/9413360732855173637/files/c15a51e33d144de69392ee623d6f65d6"
+    },
+    {
+      "batch": 2,
+      "id": "af6c7af8e1344911be04b33545834837",
+      "title": "Tenderly — Public Tender Detail & Notifications Sheet (Mobile)",
+      "deviceType": "MOBILE",
+      "screenshotResource": "projects/9413360732855173637/files/06152b72d17941789ee1c29b64986b22",
+      "htmlResource": "projects/9413360732855173637/files/6421ed49248a4ec98fcc277639431b2a"
+    },
+    {
+      "batch": 6,
+      "id": "59ee38463cb244b5ad37c2646ff30b60",
+      "title": "Tenderly — Mobile Buyer Dashboard & Award Approval Review",
+      "deviceType": "MOBILE",
+      "screenshotResource": "projects/9413360732855173637/files/5b91db524364467890cce87718105355",
+      "htmlResource": "projects/9413360732855173637/files/3dfb6d03cc194c00877a77ea16965e7d"
+    }
+  ]
+}
