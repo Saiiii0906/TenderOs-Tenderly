@@ -1,0 +1,825 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrgType {
+  BUYER
+  VENDOR
+}
+
+enum OrgStatus {
+  PENDING_VERIFICATION
+  ACTIVE
+  SUSPENDED
+  REJECTED
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DEACTIVATED
+}
+
+enum MembershipStatus {
+  INVITED
+  ACTIVE
+  DEACTIVATED
+}
+
+enum RoleType {
+  PLATFORM_ADMIN
+  ORG_ADMIN
+  PROCUREMENT_OFFICER
+  EVALUATOR
+  VENDOR
+}
+
+enum AwardApprovalMode {
+  SINGLE_OFFICER
+  DUAL_APPROVAL
+}
+
+enum TenderStatus {
+  DRAFT
+  PUBLISHED
+  SUBMISSION_CLOSED
+  EVALUATION
+  AWARDED
+  CANCELLED
+}
+
+enum EnvelopeMode {
+  SINGLE
+  TWO_ENVELOPE
+}
+
+enum AwardMethod {
+  L1
+  QCBS
+  HIGHEST_TECH
+}
+
+enum ProposalStatus {
+  DRAFT
+  SUBMITTED
+  WITHDRAWN
+  UNDER_EVALUATION
+  SELECTED
+  UNSUCCESSFUL
+}
+
+enum EnvelopeType {
+  COMBINED
+  COVER_1_TECHNICAL
+  COVER_2_FINANCIAL
+}
+
+enum SealState {
+  SEALED
+  OPENED_COMBINED
+  OPENED_TECHNICAL
+  LOCKED_DISQUALIFIED
+  OPENED_FINANCIAL
+}
+
+enum FileStatus {
+  PENDING_UPLOAD
+  UPLOADED
+  SCANNING
+  AVAILABLE
+  QUARANTINED
+  REJECTED
+}
+
+enum FileVisibilityScope {
+  PUBLIC_TENDER
+  PRIVATE_TENDER_DRAFT
+  VENDOR_VAULT
+  PROPOSAL_COVER_1
+  PROPOSAL_COVER_2
+}
+
+enum AwardStatus {
+  RECOMMENDED
+  APPROVED
+  PUBLISHED
+  REVOKED
+}
+
+enum AiJobType {
+  TENDER_SUMMARY
+  ELIGIBILITY_EXTRACTION
+  PROPOSAL_COMPARISON
+}
+
+enum AiJobStatus {
+  QUEUED
+  PROCESSING
+  NEEDS_REVIEW
+  COMPLETED
+  FAILED
+}
+
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  email        String     @unique
+  passwordHash String     @map("password_hash")
+  fullName     String     @map("full_name")
+  status       UserStatus @default(ACTIVE)
+  mfaEnabled   Boolean    @default(false) @map("mfa_enabled")
+  mfaSecretEnc String?    @map("mfa_secret_enc")
+  lastLoginAt  DateTime?  @map("last_login_at") @db.Timestamptz(6)
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  memberships         Membership[]
+  sessions            Session[]
+  notifications       Notification[]
+  passwordResetTokens PasswordResetToken[]
+  mfaRecoveryCodes    MfaRecoveryCode[]
+
+  @@index([status])
+  @@map("users")
+}
+
+model Organization {
+  id                      String            @id @default(uuid()) @db.Uuid
+  name                    String
+  orgType                 OrgType           @map("org_type")
+  status                  OrgStatus         @default(PENDING_VERIFICATION)
+  registrationNumber      String            @map("registration_number")
+  countryCode             String?           @map("country_code") @db.VarChar(2)
+  awardApprovalMode       AwardApprovalMode @default(SINGLE_OFFICER) @map("award_approval_mode")
+  amendmentExtensionHours Int               @default(72) @map("amendment_extension_hours")
+  verifiedAt              DateTime?         @map("verified_at") @db.Timestamptz(6)
+  createdAt               DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  memberships   Membership[]
+  vendorProfile VendorProfile?
+  tenders       Tender[]
+  proposals     Proposal[]
+  storedFiles   StoredFile[]
+
+  @@unique([registrationNumber, orgType])
+  @@index([orgType, status])
+  @@map("organizations")
+}
+
+model Membership {
+  id             String           @id @default(uuid()) @db.Uuid
+  userId         String           @map("user_id") @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  status         MembershipStatus @default(INVITED)
+  invitedAt      DateTime         @default(now()) @map("invited_at") @db.Timestamptz(6)
+  acceptedAt     DateTime?        @map("accepted_at") @db.Timestamptz(6)
+  deactivatedAt  DateTime?        @map("deactivated_at") @db.Timestamptz(6)
+
+  user                 User                  @relation(fields: [userId], references: [id])
+  organization         Organization          @relation(fields: [organizationId], references: [id])
+  roleAssignments      RoleAssignment[]
+  evaluatorAssignments EvaluatorAssignment[]
+
+  @@unique([userId, organizationId])
+  @@index([organizationId, status])
+  @@map("memberships")
+}
+
+model RoleAssignment {
+  id               String    @id @default(uuid()) @db.Uuid
+  membershipId     String    @map("membership_id") @db.Uuid
+  role             RoleType
+  active           Boolean   @default(true)
+  assignedByUserId String    @map("assigned_by_user_id") @db.Uuid
+  assignedAt       DateTime  @default(now()) @map("assigned_at") @db.Timestamptz(6)
+  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz(6)
+
+  membership Membership @relation(fields: [membershipId], references: [id])
+
+  @@index([membershipId, active])
+  @@index([role])
+  @@map("role_assignments")
+}
+
+model Session {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  activeOrgId      String?   @map("active_org_id") @db.Uuid
+  refreshTokenHash String    @unique @map("refresh_token_hash")
+  expiresAt        DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz(6)
+  ipHash           String?   @map("ip_hash")
+  userAgent        String?   @map("user_agent")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, revokedAt])
+  @@map("sessions")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, usedAt])
+  @@map("password_reset_tokens")
+}
+
+model MfaRecoveryCode {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  codeHash  String    @map("code_hash")
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, usedAt])
+  @@map("mfa_recovery_codes")
+}
+
+model VendorProfile {
+  id                 String   @id @default(uuid()) @db.Uuid
+  organizationId     String   @unique @map("organization_id") @db.Uuid
+  categories         String[]
+  summary            String?
+  annualTurnover     Decimal? @map("annual_turnover") @db.Decimal(18, 2)
+  currency           String?  @db.VarChar(3)
+  complianceVerified Boolean  @default(false) @map("compliance_verified")
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+
+  @@map("vendor_profiles")
+}
+
+model Tender {
+  id                    String       @id @default(uuid()) @db.Uuid
+  buyerOrgId            String       @map("buyer_org_id") @db.Uuid
+  createdByUserId       String       @map("created_by_user_id") @db.Uuid
+  referenceCode         String       @unique @map("reference_code")
+  title                 String
+  category              String
+  status                TenderStatus @default(DRAFT)
+  envelopeMode          EnvelopeMode @default(TWO_ENVELOPE) @map("envelope_mode")
+  awardMethod           AwardMethod  @default(L1) @map("award_method")
+  currentVersion        Int          @default(0) @map("current_version")
+  estimatedValue        Decimal?     @map("estimated_value") @db.Decimal(18, 2)
+  currency              String       @default("USD") @db.VarChar(3)
+  clarificationDeadline DateTime     @map("clarification_deadline_utc") @db.Timestamptz(6)
+  submissionDeadline    DateTime     @map("submission_deadline_utc") @db.Timestamptz(6)
+  openingScheduledAt    DateTime     @map("opening_scheduled_utc") @db.Timestamptz(6)
+  cancellationReason    String?      @map("cancellation_reason")
+  deletedAt             DateTime?    @map("deleted_at") @db.Timestamptz(6)
+  createdAt             DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  buyerOrg             Organization            @relation(fields: [buyerOrgId], references: [id])
+  versions             TenderVersion[]
+  amendments           TenderAmendment[]
+  clarifications       ClarificationQuestion[]
+  proposals            Proposal[]
+  openingEvents        EnvelopeOpeningEvent[]
+  evaluatorAssignments EvaluatorAssignment[]
+  evaluationResults    EvaluationResult[]
+  awards               Award[]
+  aiJobs               AiJob[]
+
+  @@index([status, submissionDeadline])
+  @@index([buyerOrgId, status])
+  @@index([category, status])
+  @@map("tenders")
+}
+
+model TenderVersion {
+  id                    String   @id @default(uuid()) @db.Uuid
+  tenderId              String   @map("tender_id") @db.Uuid
+  versionNumber         Int      @map("version_number")
+  title                 String
+  scopeSummary          String   @map("scope_summary")
+  clarificationDeadline DateTime @map("clarification_deadline_utc") @db.Timestamptz(6)
+  submissionDeadline    DateTime @map("submission_deadline_utc") @db.Timestamptz(6)
+  openingScheduledAt    DateTime @map("opening_scheduled_utc") @db.Timestamptz(6)
+  technicalWeight       Decimal  @default(70) @map("technical_weight") @db.Decimal(5, 2)
+  financialWeight       Decimal  @default(30) @map("financial_weight") @db.Decimal(5, 2)
+  snapshotHash          String   @map("snapshot_hash")
+  publishedByUserId     String   @map("published_by_user_id") @db.Uuid
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  tender           Tender               @relation(fields: [tenderId], references: [id])
+  requirements     TenderRequirement[]
+  documents        TenderDocument[]
+  criteria         EvaluationCriteria[]
+  proposalVersions ProposalVersion[]
+
+  @@unique([tenderId, versionNumber])
+  @@map("tender_versions")
+}
+
+model TenderRequirement {
+  id                 String  @id @default(uuid()) @db.Uuid
+  tenderVersionId    String  @map("tender_version_id") @db.Uuid
+  code               String
+  category           String
+  title              String
+  mandatory          Boolean @default(true)
+  thresholdText      String? @map("threshold_text")
+  requiredEvidence   String? @map("required_evidence")
+  confirmationStatus String  @default("HUMAN_CONFIRMED") @map("confirmation_status")
+  sourceAiJobId      String? @map("source_ai_job_id") @db.Uuid
+
+  tenderVersion TenderVersion @relation(fields: [tenderVersionId], references: [id])
+
+  @@unique([tenderVersionId, code])
+  @@map("tender_requirements")
+}
+
+model TenderDocument {
+  id              String  @id @default(uuid()) @db.Uuid
+  tenderVersionId String  @map("tender_version_id") @db.Uuid
+  storedFileId    String  @map("stored_file_id") @db.Uuid
+  docRole         String  @map("doc_role")
+  displayOrder    Int     @default(0) @map("display_order")
+  isPublic        Boolean @default(true) @map("is_public")
+
+  tenderVersion TenderVersion @relation(fields: [tenderVersionId], references: [id])
+  storedFile    StoredFile    @relation(fields: [storedFileId], references: [id])
+
+  @@unique([tenderVersionId, storedFileId])
+  @@map("tender_documents")
+}
+
+model TenderAmendment {
+  id                    String   @id @default(uuid()) @db.Uuid
+  tenderId              String   @map("tender_id") @db.Uuid
+  fromVersionId         String   @map("from_version_id") @db.Uuid
+  toVersionId           String   @map("to_version_id") @db.Uuid
+  amendmentType         String   @map("amendment_type")
+  summary               String
+  reason                String
+  oldSubmissionDeadline DateTime @map("old_submission_deadline_utc") @db.Timestamptz(6)
+  newSubmissionDeadline DateTime @map("new_submission_deadline_utc") @db.Timestamptz(6)
+  extensionApplied      Boolean  @map("extension_applied")
+  amendedByUserId       String   @map("amended_by_user_id") @db.Uuid
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  tender Tender @relation(fields: [tenderId], references: [id])
+
+  @@index([tenderId, createdAt])
+  @@map("tender_amendments")
+}
+
+model ClarificationQuestion {
+  id              String   @id @default(uuid()) @db.Uuid
+  tenderId        String   @map("tender_id") @db.Uuid
+  vendorOrgId     String   @map("vendor_org_id") @db.Uuid
+  askedByUserId   String   @map("asked_by_user_id") @db.Uuid
+  anonymizedLabel String   @map("anonymized_label")
+  questionText    String   @map("question_text")
+  status          String   @default("PENDING")
+  submittedAt     DateTime @default(now()) @map("submitted_at") @db.Timestamptz(6)
+
+  tender Tender               @relation(fields: [tenderId], references: [id])
+  answer ClarificationAnswer?
+
+  @@index([tenderId, status])
+  @@map("clarification_questions")
+}
+
+model ClarificationAnswer {
+  id               String   @id @default(uuid()) @db.Uuid
+  questionId       String   @unique @map("question_id") @db.Uuid
+  answeredByUserId String   @map("answered_by_user_id") @db.Uuid
+  answerText       String   @map("answer_text")
+  publishedAt      DateTime @default(now()) @map("published_at") @db.Timestamptz(6)
+
+  question ClarificationQuestion @relation(fields: [questionId], references: [id])
+
+  @@map("clarification_answers")
+}
+
+model Proposal {
+  id                        String         @id @default(uuid()) @db.Uuid
+  tenderId                  String         @map("tender_id") @db.Uuid
+  vendorOrgId               String         @map("vendor_org_id") @db.Uuid
+  createdByUserId           String         @map("created_by_user_id") @db.Uuid
+  attemptNumber             Int            @default(1) @map("attempt_number")
+  status                    ProposalStatus @default(DRAFT)
+  acknowledgedTenderVersion Int            @map("acknowledged_tender_version")
+  lockVersion               Int            @default(0) @map("lock_version")
+  withdrawnAt               DateTime?      @map("withdrawn_at") @db.Timestamptz(6)
+  deletedAt                 DateTime?      @map("deleted_at") @db.Timestamptz(6)
+  createdAt                 DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                 DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tender             Tender              @relation(fields: [tenderId], references: [id])
+  vendorOrg          Organization        @relation(fields: [vendorOrgId], references: [id])
+  versions           ProposalVersion[]
+  evaluationScores   EvaluationScore[]
+  evaluationComments EvaluationComment[]
+  evaluationResult   EvaluationResult?
+
+  @@index([tenderId, status])
+  @@index([vendorOrgId, status])
+  @@map("proposals")
+}
+
+model ProposalVersion {
+  id                String    @id @default(uuid()) @db.Uuid
+  proposalId        String    @map("proposal_id") @db.Uuid
+  tenderVersionId   String    @map("tender_version_id") @db.Uuid
+  versionNumber     Int       @map("version_number")
+  snapshotHash      String    @map("snapshot_hash")
+  isImmutable       Boolean   @default(false) @map("is_immutable")
+  idempotencyKey    String?   @map("idempotency_key")
+  submittedByUserId String?   @map("submitted_by_user_id") @db.Uuid
+  submittedAt       DateTime? @map("submitted_at") @db.Timestamptz(6)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  proposal      Proposal           @relation(fields: [proposalId], references: [id])
+  tenderVersion TenderVersion      @relation(fields: [tenderVersionId], references: [id])
+  envelopes     ProposalEnvelope[]
+  receipt       SubmissionReceipt?
+
+  @@unique([proposalId, versionNumber])
+  @@map("proposal_versions")
+}
+
+model ProposalEnvelope {
+  id                String       @id @default(uuid()) @db.Uuid
+  proposalVersionId String       @map("proposal_version_id") @db.Uuid
+  envelopeType      EnvelopeType @map("envelope_type")
+  sealState         SealState    @default(SEALED) @map("seal_state")
+  encryptionScheme  String       @default("LOGICAL_MVP") @map("encryption_scheme")
+  financialTotal    Decimal?     @map("financial_total") @db.Decimal(18, 2)
+  currency          String?      @db.VarChar(3)
+  cipherKeyEnvelope String?      @map("cipher_key_envelope")
+  openedAt          DateTime?    @map("opened_at") @db.Timestamptz(6)
+
+  proposalVersion ProposalVersion    @relation(fields: [proposalVersionId], references: [id])
+  documents       ProposalDocument[]
+
+  @@unique([proposalVersionId, envelopeType])
+  @@index([sealState])
+  @@map("proposal_envelopes")
+}
+
+model ProposalDocument {
+  id                  String   @id @default(uuid()) @db.Uuid
+  proposalEnvelopeId  String   @map("proposal_envelope_id") @db.Uuid
+  storedFileId        String   @map("stored_file_id") @db.Uuid
+  requirementId       String?  @map("requirement_id") @db.Uuid
+  sha256Snapshot      String   @map("sha256_snapshot")
+  s3VersionIdSnapshot String?  @map("s3_version_id_snapshot")
+  attachedAt          DateTime @default(now()) @map("attached_at") @db.Timestamptz(6)
+
+  proposalEnvelope ProposalEnvelope @relation(fields: [proposalEnvelopeId], references: [id])
+  storedFile       StoredFile       @relation(fields: [storedFileId], references: [id])
+
+  @@unique([proposalEnvelopeId, storedFileId])
+  @@map("proposal_documents")
+}
+
+model SubmissionReceipt {
+  id                String   @id @default(uuid()) @db.Uuid
+  proposalVersionId String   @unique @map("proposal_version_id") @db.Uuid
+  tenderId          String   @map("tender_id") @db.Uuid
+  vendorOrgId       String   @map("vendor_org_id") @db.Uuid
+  receiptCode       String   @unique @map("receipt_code")
+  bundleSha256      String   @map("bundle_sha256")
+  submittedAtUtc    DateTime @map("submitted_at_utc") @db.Timestamptz(6)
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  proposalVersion ProposalVersion @relation(fields: [proposalVersionId], references: [id])
+
+  @@index([tenderId, vendorOrgId])
+  @@map("submission_receipts")
+}
+
+model EnvelopeOpeningEvent {
+  id                  String       @id @default(uuid()) @db.Uuid
+  tenderId            String       @map("tender_id") @db.Uuid
+  envelopeType        EnvelopeType @map("envelope_type")
+  openedByUserId      String       @map("opened_by_user_id") @db.Uuid
+  openedProposalCount Int          @map("opened_proposal_count")
+  notes               String?
+  openedAtUtc         DateTime     @default(now()) @map("opened_at_utc") @db.Timestamptz(6)
+
+  tender Tender @relation(fields: [tenderId], references: [id])
+
+  @@unique([tenderId, envelopeType])
+  @@map("envelope_opening_events")
+}
+
+model EvaluatorAssignment {
+  id               String   @id @default(uuid()) @db.Uuid
+  tenderId         String   @map("tender_id") @db.Uuid
+  membershipId     String   @map("membership_id") @db.Uuid
+  scope            String   @default("ALL")
+  status           String   @default("ASSIGNED")
+  assignedByUserId String   @map("assigned_by_user_id") @db.Uuid
+  assignedAt       DateTime @default(now()) @map("assigned_at") @db.Timestamptz(6)
+
+  tender         Tender                         @relation(fields: [tenderId], references: [id])
+  membership     Membership                     @relation(fields: [membershipId], references: [id])
+  coiDeclaration ConflictOfInterestDeclaration?
+  scores         EvaluationScore[]
+  comments       EvaluationComment[]
+
+  @@unique([tenderId, membershipId])
+  @@map("evaluator_assignments")
+}
+
+model ConflictOfInterestDeclaration {
+  id                    String   @id @default(uuid()) @db.Uuid
+  evaluatorAssignmentId String   @unique @map("evaluator_assignment_id") @db.Uuid
+  decision              String
+  attestationText       String   @map("attestation_text")
+  conflictDetails       String?  @map("conflict_details")
+  declaredAtUtc         DateTime @default(now()) @map("declared_at_utc") @db.Timestamptz(6)
+
+  assignment EvaluatorAssignment @relation(fields: [evaluatorAssignmentId], references: [id])
+
+  @@map("coi_declarations")
+}
+
+model EvaluationCriteria {
+  id              String  @id @default(uuid()) @db.Uuid
+  tenderVersionId String  @map("tender_version_id") @db.Uuid
+  code            String
+  category        String
+  title           String
+  weight          Decimal @db.Decimal(7, 4)
+  maxScore        Decimal @map("max_score") @db.Decimal(8, 2)
+  displayOrder    Int     @default(0) @map("display_order")
+
+  tenderVersion TenderVersion     @relation(fields: [tenderVersionId], references: [id])
+  scores        EvaluationScore[]
+
+  @@unique([tenderVersionId, code])
+  @@map("evaluation_criteria")
+}
+
+model EvaluationScore {
+  id                    String    @id @default(uuid()) @db.Uuid
+  proposalId            String    @map("proposal_id") @db.Uuid
+  evaluatorAssignmentId String    @map("evaluator_assignment_id") @db.Uuid
+  criteriaId            String    @map("criteria_id") @db.Uuid
+  scoreValue            Decimal   @map("score_value") @db.Decimal(8, 2)
+  status                String    @default("DRAFT")
+  submittedAt           DateTime? @map("submitted_at") @db.Timestamptz(6)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  proposal            Proposal            @relation(fields: [proposalId], references: [id])
+  evaluatorAssignment EvaluatorAssignment @relation(fields: [evaluatorAssignmentId], references: [id])
+  criteria            EvaluationCriteria  @relation(fields: [criteriaId], references: [id])
+
+  @@unique([proposalId, evaluatorAssignmentId, criteriaId])
+  @@map("evaluation_scores")
+}
+
+model EvaluationComment {
+  id                    String   @id @default(uuid()) @db.Uuid
+  proposalId            String   @map("proposal_id") @db.Uuid
+  evaluatorAssignmentId String   @map("evaluator_assignment_id") @db.Uuid
+  requirementId         String?  @map("requirement_id") @db.Uuid
+  eligibilityDecision   String?  @map("eligibility_decision")
+  commentText           String   @map("comment_text")
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  proposal            Proposal            @relation(fields: [proposalId], references: [id])
+  evaluatorAssignment EvaluatorAssignment @relation(fields: [evaluatorAssignmentId], references: [id])
+
+  @@index([proposalId, evaluatorAssignmentId])
+  @@map("evaluation_comments")
+}
+
+model EvaluationResult {
+  id             String   @id @default(uuid()) @db.Uuid
+  tenderId       String   @map("tender_id") @db.Uuid
+  proposalId     String   @unique @map("proposal_id") @db.Uuid
+  techStatus     String   @default("PENDING") @map("tech_status")
+  technicalScore Decimal  @default(0) @map("technical_score") @db.Decimal(8, 4)
+  financialScore Decimal  @default(0) @map("financial_score") @db.Decimal(8, 4)
+  compositeScore Decimal  @default(0) @map("composite_score") @db.Decimal(8, 4)
+  rank           Int?
+  computedAt     DateTime @default(now()) @map("computed_at") @db.Timestamptz(6)
+
+  tender   Tender   @relation(fields: [tenderId], references: [id])
+  proposal Proposal @relation(fields: [proposalId], references: [id])
+
+  @@index([tenderId, rank])
+  @@map("evaluation_results")
+}
+
+model Award {
+  id                    String            @id @default(uuid()) @db.Uuid
+  tenderId              String            @map("tender_id") @db.Uuid
+  winningProposalId     String            @map("winning_proposal_id") @db.Uuid
+  recommendedByUserId   String            @map("recommended_by_user_id") @db.Uuid
+  status                AwardStatus       @default(RECOMMENDED)
+  approvalMode          AwardApprovalMode @map("approval_mode")
+  awardAmount           Decimal           @map("award_amount") @db.Decimal(18, 2)
+  currency              String            @db.VarChar(3)
+  overrideJustification String?           @map("override_justification")
+  revocationReason      String?           @map("revocation_reason")
+  createdAt             DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tender      Tender            @relation(fields: [tenderId], references: [id])
+  approvals   AwardApproval[]
+  publication AwardPublication?
+
+  @@index([tenderId, status])
+  @@map("awards")
+}
+
+model AwardApproval {
+  id             String   @id @default(uuid()) @db.Uuid
+  awardId        String   @map("award_id") @db.Uuid
+  approverUserId String   @map("approver_user_id") @db.Uuid
+  stepNumber     Int      @map("step_number")
+  decision       String
+  remarks        String?
+  decidedAtUtc   DateTime @default(now()) @map("decided_at_utc") @db.Timestamptz(6)
+
+  award Award @relation(fields: [awardId], references: [id])
+
+  @@unique([awardId, stepNumber])
+  @@map("award_approvals")
+}
+
+model AwardPublication {
+  id                String   @id @default(uuid()) @db.Uuid
+  awardId           String   @unique @map("award_id") @db.Uuid
+  tenderId          String   @map("tender_id") @db.Uuid
+  winningVendorName String   @map("winning_vendor_name")
+  awardAmount       Decimal  @map("award_amount") @db.Decimal(18, 2)
+  currency          String   @db.VarChar(3)
+  awardDateUtc      DateTime @map("award_date_utc") @db.Timestamptz(6)
+  publicSummary     String   @map("public_summary")
+  publishedAtUtc    DateTime @default(now()) @map("published_at_utc") @db.Timestamptz(6)
+
+  award Award @relation(fields: [awardId], references: [id])
+
+  @@index([tenderId])
+  @@map("award_publications")
+}
+
+model StoredFile {
+  id               String              @id @default(uuid()) @db.Uuid
+  organizationId   String              @map("organization_id") @db.Uuid
+  uploadedByUserId String              @map("uploaded_by_user_id") @db.Uuid
+  s3Bucket         String              @map("s3_bucket")
+  s3Key            String              @unique @map("s3_key")
+  s3VersionId      String?             @map("s3_version_id")
+  originalFilename String              @map("original_filename")
+  declaredMime     String              @map("declared_mime")
+  detectedMime     String?             @map("detected_mime")
+  byteSize         BigInt              @map("byte_size")
+  status           FileStatus          @default(PENDING_UPLOAD)
+  visibilityScope  FileVisibilityScope @map("visibility_scope")
+  sha256Checksum   String?             @map("sha256_checksum")
+  scannedAt        DateTime?           @map("scanned_at") @db.Timestamptz(6)
+  expiresAt        DateTime?           @map("expires_at") @db.Timestamptz(6)
+  rejectionReason  String?             @map("rejection_reason")
+  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  organization      Organization       @relation(fields: [organizationId], references: [id])
+  tenderDocuments   TenderDocument[]
+  proposalDocuments ProposalDocument[]
+  aiEvidences       AiEvidence[]
+
+  @@index([organizationId, visibilityScope, status])
+  @@map("stored_files")
+}
+
+model AiJob {
+  id                String      @id @default(uuid()) @db.Uuid
+  organizationId    String      @map("organization_id") @db.Uuid
+  tenderId          String      @map("tender_id") @db.Uuid
+  tenderVersionId   String      @map("tender_version_id") @db.Uuid
+  requestedByUserId String      @map("requested_by_user_id") @db.Uuid
+  jobType           AiJobType   @map("job_type")
+  status            AiJobStatus @default(QUEUED)
+  promptVersion     String      @map("prompt_version")
+  modelName         String      @map("model_name")
+  idempotencyKey    String      @map("idempotency_key")
+  attempts          Int         @default(0)
+  maxAttempts       Int         @default(3) @map("max_attempts")
+  tokenInput        Int?        @map("token_input")
+  tokenOutput       Int?        @map("token_output")
+  estimatedCostUsd  Decimal?    @map("estimated_cost_usd") @db.Decimal(10, 6)
+  errorCode         String?     @map("error_code")
+  lockedBy          String?     @map("locked_by")
+  lockedUntil       DateTime?   @map("locked_until") @db.Timestamptz(6)
+  createdAt         DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  completedAt       DateTime?   @map("completed_at") @db.Timestamptz(6)
+
+  tender Tender    @relation(fields: [tenderId], references: [id])
+  result AiResult?
+
+  @@index([status, createdAt])
+  @@index([tenderId, jobType])
+  @@index([idempotencyKey])
+  @@map("ai_jobs")
+}
+
+model AiResult {
+  id                String    @id @default(uuid()) @db.Uuid
+  aiJobId           String    @unique @map("ai_job_id") @db.Uuid
+  structuredPayload Json      @map("structured_payload")
+  reviewStatus      String    @default("PENDING_REVIEW") @map("review_status")
+  reviewedByUserId  String?   @map("reviewed_by_user_id") @db.Uuid
+  reviewNotes       String?   @map("review_notes")
+  reviewedAt        DateTime? @map("reviewed_at") @db.Timestamptz(6)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  aiJob     AiJob        @relation(fields: [aiJobId], references: [id])
+  evidences AiEvidence[]
+
+  @@map("ai_results")
+}
+
+model AiEvidence {
+  id              String  @id @default(uuid()) @db.Uuid
+  aiResultId      String  @map("ai_result_id") @db.Uuid
+  storedFileId    String? @map("stored_file_id") @db.Uuid
+  claimPath       String  @map("claim_path")
+  documentVersion Int?    @map("document_version")
+  pageNumber      Int?    @map("page_number")
+  sectionHeading  String? @map("section_heading")
+  excerptText     String? @map("excerpt_text")
+  evidenceStatus  String  @map("evidence_status")
+
+  aiResult   AiResult    @relation(fields: [aiResultId], references: [id])
+  storedFile StoredFile? @relation(fields: [storedFileId], references: [id])
+
+  @@index([aiResultId, storedFileId])
+  @@map("ai_evidences")
+}
+
+model Notification {
+  id              String    @id @default(uuid()) @db.Uuid
+  recipientUserId String    @map("recipient_user_id") @db.Uuid
+  organizationId  String?   @map("organization_id") @db.Uuid
+  eventType       String    @map("event_type")
+  title           String
+  body            String
+  linkPath        String?   @map("link_path")
+  dedupeKey       String    @unique @map("dedupe_key")
+  readAt          DateTime? @map("read_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  recipient User @relation(fields: [recipientUserId], references: [id])
+
+  @@index([recipientUserId, readAt, createdAt])
+  @@map("notifications")
+}
+
+model AuditEvent {
+  id             String   @id @default(uuid()) @db.Uuid
+  timestampUtc   DateTime @default(now()) @map("timestamp_utc") @db.Timestamptz(6)
+  actorUserId    String?  @map("actor_user_id") @db.Uuid
+  actorRole      String   @map("actor_role")
+  organizationId String?  @map("organization_id") @db.Uuid
+  action         String
+  resourceType   String   @map("resource_type")
+  resourceId     String   @map("resource_id")
+  requestId      String   @map("request_id")
+  metadataJson   Json     @map("metadata_json")
+
+  @@index([organizationId, timestampUtc])
+  @@index([resourceType, resourceId, timestampUtc])
+  @@index([actorUserId, timestampUtc])
+  @@map("audit_events")
+}
+
+model OutboxEvent {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String?   @map("organization_id") @db.Uuid
+  topic          String
+  payloadJson    Json      @map("payload_json")
+  status         String    @default("PENDING")
+  attempts       Int       @default(0)
+  runAt          DateTime  @default(now()) @map("run_at") @db.Timestamptz(6)
+  lockedBy       String?   @map("locked_by")
+  lockedUntil    DateTime? @map("locked_until") @db.Timestamptz(6)
+  lastError      String?   @map("last_error")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([status, runAt])
+  @@map("outbox_events")
+}

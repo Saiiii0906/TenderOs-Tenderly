@@ -206,8 +206,8 @@ export function WorkspaceShell() {
             navigate(getRoleHomePath(next?.role ?? null, next?.orgType ?? null));
           }}
           onLogout={async () => {
+            navigate('/login', { replace: true });
             await logout();
-            navigate('/login');
           }}
           extraAction={
             activeRole === 'PROCUREMENT_OFFICER' ? (
@@ -222,7 +222,7 @@ export function WorkspaceShell() {
           }
         />
 
-        {/* Development-Only Mock Scenario Ribbon */}
+        {/* Adapter Status Ribbon (Mock Simulator vs Live Phase 5 Backend) */}
         <div
           style={{
             background: '#F1F5F9',
@@ -237,32 +237,36 @@ export function WorkspaceShell() {
           }}
         >
           <span className="mono" style={{ color: 'var(--color-text-secondary)' }}>
-            DEV MOCK ADAPTER ACTIVE — Synthetic data only • Backend auth & S3 enforced in Phase 5+
+            {apiClient.isMockMode
+              ? 'DEV MOCK ADAPTER ACTIVE — Synthetic data only • Backend auth & S3 enforced in Phase 5+'
+              : 'LIVE BACKEND CONNECTED (/api/v1) — Phase 5 Foundation (Phase 6–8 tender/bid routes pending)'}
           </span>
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <span style={{ fontWeight: 600 }}>API Scenario:</span>
-            <select
-              aria-label="Simulated API scenario"
-              value={scenarioMode}
-              onChange={(e) => setScenarioMode(e.target.value as MockScenarioMode)}
-              style={{
-                border: '1px solid var(--color-border-strong)',
-                borderRadius: 4,
-                padding: '2px 6px',
-                fontSize: '0.75rem',
-                background: '#FFFFFF',
-              }}
-            >
-              <option value="SUCCESS">200 OK (Normal)</option>
-              <option value="SLOW_RESPONSE">Slow Network</option>
-              <option value="VALIDATION_ERROR">422 Validation Error</option>
-              <option value="UNAUTHORIZED">401 Session Expired</option>
-              <option value="FORBIDDEN">403 Forbidden</option>
-              <option value="CONFLICT">409 Conflict</option>
-              <option value="RATE_LIMITED">429 Rate Limited</option>
-              <option value="SERVER_ERROR">500 Server Error</option>
-            </select>
-          </label>
+          {apiClient.isMockMode ? (
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <span style={{ fontWeight: 600 }}>API Scenario:</span>
+              <select
+                aria-label="Simulated API scenario"
+                value={scenarioMode}
+                onChange={(e) => setScenarioMode(e.target.value as MockScenarioMode)}
+                style={{
+                  border: '1px solid var(--color-border-strong)',
+                  borderRadius: 4,
+                  padding: '2px 6px',
+                  fontSize: '0.75rem',
+                  background: '#FFFFFF',
+                }}
+              >
+                <option value="SUCCESS">200 OK (Normal)</option>
+                <option value="SLOW_RESPONSE">Slow Network</option>
+                <option value="VALIDATION_ERROR">422 Validation Error</option>
+                <option value="UNAUTHORIZED">401 Session Expired</option>
+                <option value="FORBIDDEN">403 Forbidden</option>
+                <option value="CONFLICT">409 Conflict</option>
+                <option value="RATE_LIMITED">429 Rate Limited</option>
+                <option value="SERVER_ERROR">500 Server Error</option>
+              </select>
+            </label>
+          ) : null}
         </div>
 
         <main
@@ -279,8 +283,8 @@ export function WorkspaceShell() {
                     size="sm"
                     onClick={async () => {
                       setScenarioMode('SUCCESS');
+                      navigate('/login', { replace: true });
                       await logout();
-                      navigate('/login');
                     }}
                   >
                     Sign In Again

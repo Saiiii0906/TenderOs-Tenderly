@@ -1,0 +1,395 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Controller,
+  ForbiddenException,
+  Get,
+  HttpCode,
+  HttpStatus,
+  NotFoundException,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import { Body } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiProperty, ApiTags } from '@nestjs/swagger';
+import { FileVisibilityScope } from '@prisma/client';
+import { IsEnum, IsInt, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { randomUUID } from 'node:crypto';
+import {
+  CurrentUser,
+  DenyPlatformAdmin,
+  RequestWithPrincipal,
+  RequireActiveOrg,
+  Roles,
+} from '../../common/decorators/auth.decorators';
+import { AuthenticatedPrincipal } from '../../common/types/request-context';
+import { OutboxService } from '../../infrastructure/outbox/outbox.service';
+import { PrismaService } from '../../infrastructure/prisma/prisma.service';
+import { S3StorageService } from '../../infrastructure/storage/s3-storage.service';
+import { TransactionService } from '../../infrastructure/transactions/transaction.service';
+import { AuditService } from '../audit/audit.service';
+
+const MAX_UPLOAD_BYTES = 26_214_400; // 25 MB
+const ALLOWED_EXTENSIONS = new Set(['pdf', 'docx', 'xlsx', 'csv']);
+const ALLOWED_MIME_TYPES = new Set([
+  'application/pdf',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'text/csv',
+  'application/csv',
+]);
+
+class RequestUploadDto {
+  @ApiProperty({ example: 'iso-27001-certificate.pdf' })
+  @IsString()
+  @MinLength(3)
+  @MaxLength(255)
+  originalFilename!: string;
+
+  @ApiProperty({ example: 'application/pdf' })
+  @IsString()
+  @MinLength(3)
+  @MaxLength(120)
+  declaredMime!: string;
+
+  @ApiProperty({ example: 102400, maximum: MAX_UPLOAD_BYTES })
+  @IsInt()
+  @Min(1)
+  @Max(MAX_UPLOAD_BYTES)
+  byteSize!: number;
+
+  @ApiProperty({ enum: FileVisibilityScope })
+  @IsEnum(FileVisibilityScope)
+  visibilityScope!: FileVisibilityScope;
+}
+
+@ApiTags('Documents (Private S3 Foundation)')
+@ApiBearerAuth()
+@DenyPlatformAdmin()
+@Controller('documents')
+export class DocumentsController {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly txService: TransactionService,
+    private readonly s3Service: S3StorageService,
+    private readonly outboxService: OutboxService,
+    private readonly auditService: AuditService,
+  ) {}
+
+  private assertScopeRoleCompatibility(
+    principal: AuthenticatedPrincipal,
+    scope: FileVisibilityScope,
+  ): void {
+    const role = principal.activeRole;
+    if (scope === 'PUBLIC_TENDER' || scope === 'PRIVATE_TENDER_DRAFT') {
+      if (role !== 'PROCUREMENT_OFFICER' || principal.activeOrgType !== 'BUYER') {
+        throw new ForbiddenException({
+          errorCode: 'FORBIDDEN_UPLOAD_SCOPE',
+          message: 'Only Buyer Procurement Officers may upload tender documents.',
+        });
+      }
+      return;
+    }
+
+    if (principal.activeOrgType !== 'VENDOR' || (role !== 'VENDOR' && role !== 'ORG_ADMIN')) {
+      throw new ForbiddenException({
+        errorCode: 'FORBIDDEN_UPLOAD_SCOPE',
+        message: 'Only Vendor organization members may upload compliance or proposal documents.',
+      });
+    }
+  }
+
+  private serializeFile(f: {
+    id: string;
+    organizationId: string;
+    originalFilename: string;
+    declaredMime: string;
+    byteSize: bigint;
+    status: string;
+    visibilityScope: string;
+    sha256Checksum: string | null;
+    s3VersionId: string | null;
+    expiresAt: Date | null;
+    rejectionReason: string | null;
+    createdAt: Date;
+  }) {
+    return {
+      id: f.id,
+      organizationId: f.organizationId,
+      originalFilename: f.originalFilename,
+      declaredMime: f.declaredMime,
+      byteSize: Number(f.byteSize),
+      status: f.status,
+      visibilityScope: f.visibilityScope,
+      sha256Checksum: f.sha256Checksum ?? undefined,
+      s3VersionId: f.s3VersionId ?? undefined,
+      expiresAt: f.expiresAt?.toISOString(),
+      rejectionReason: f.rejectionReason ?? undefined,
+      createdAt: f.createdAt.toISOString(),
+    };
+  }
+
+  @Post('upload-requests')
+  @RequireActiveOrg()
+  @Roles('PROCUREMENT_OFFICER', 'VENDOR', 'ORG_ADMIN')
+  @ApiOperation({ summary: 'Validate metadata and issue short-lived S3 staging presigned PUT URL' })
+  async requestUpload(
+    @CurrentUser() principal: AuthenticatedPrincipal,
+    @Body() dto: RequestUploadDto,
+    @Req() req: RequestWithPrincipal,
+  ) {
+    this.assertScopeRoleCompatibility(principal, dto.visibilityScope);
+
+    const ext = dto.originalFilename.split('.').pop()?.toLowerCase() ?? '';
+    if (!ALLOWED_EXTENSIONS.has(ext) || !ALLOWED_MIME_TYPES.has(dto.declaredMime.toLowerCase())) {
+      throw new UnprocessableEntityException({
+        errorCode: 'UNSUPPORTED_FILE_TYPE',
+        message: 'Only PDF, DOCX, XLSX, and CSV documents are accepted.',
+      });
+    }
+
+    const fileId = randomUUID();
+    const orgId = principal.activeOrgId!;
+    const stagingKey = `staging/${orgId}/${fileId}.${ext}`;
+    const bucket = this.s3Service.getBucket();
+
+    const file = await this.txService.withTenantTransaction(orgId, async (tx) => {
+      const created = await tx.storedFile.create({
+        data: {
+          id: fileId,
+          organizationId: orgId,
+          uploadedByUserId: principal.userId,
+          s3Bucket: bucket,
+          s3Key: stagingKey,
+          originalFilename: dto.originalFilename.replace(/[/\\]/g, '_'),
+          declaredMime: dto.declaredMime.toLowerCase(),
+          byteSize: BigInt(dto.byteSize),
+          status: 'PENDING_UPLOAD',
+          visibilityScope: dto.visibilityScope,
+        },
+      });
+      await this.auditService.append(
+        {
+          actorUserId: principal.userId,
+          actorRole: principal.activeRole ?? 'VENDOR',
+          organizationId: orgId,
+          action: 'DOCUMENT_UPLOAD_REQUESTED',
+          resourceType: 'StoredFile',
+          resourceId: created.id,
+          requestId: req.requestId ?? 'unknown',
+          metadataJson: {
+            visibilityScope: dto.visibilityScope,
+            byteSize: dto.byteSize,
+            summary: `Issued staging upload URL for ${created.originalFilename}`,
+          },
+        },
+        tx,
+      );
+      return created;
+    });
+
+    const presignedPutUrl = await this.s3Service.createPresignedUploadUrl({
+      key: stagingKey,
+      contentType: dto.declaredMime.toLowerCase(),
+      contentLength: dto.byteSize,
+      expiresInSeconds: 300,
+    });
+
+    return {
+      file: this.serializeFile(file),
+      presignedPutUrl,
+      expiresInSeconds: 300,
+    };
+  }
+
+  @Post(':fileId/confirm')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @RequireActiveOrg()
+  @Roles('PROCUREMENT_OFFICER', 'VENDOR', 'ORG_ADMIN')
+  @ApiOperation({
+    summary: 'Confirm staged S3 object size and queue malware scanning outbox event',
+  })
+  async confirmUpload(
+    @CurrentUser() principal: AuthenticatedPrincipal,
+    @Param('fileId', new ParseUUIDPipe()) fileId: string,
+    @Req() req: RequestWithPrincipal,
+  ) {
+    const orgId = principal.activeOrgId!;
+    const file = await this.prisma.storedFile.findUnique({ where: { id: fileId } });
+
+    if (!file || file.organizationId !== orgId) {
+      throw new NotFoundException({ errorCode: 'NOT_FOUND', message: 'Stored file not found.' });
+    }
+    if (file.status !== 'PENDING_UPLOAD') {
+      throw new ConflictException({
+        errorCode: 'INVALID_FILE_STATE',
+        message: `File cannot be confirmed from status ${file.status}.`,
+      });
+    }
+
+    const head = await this.s3Service.headObject(file.s3Key);
+    if (!head) {
+      throw new ConflictException({
+        errorCode: 'OBJECT_NOT_IN_STAGING',
+        message: 'Uploaded object was not found in private staging storage.',
+      });
+    }
+    if (head.contentLength !== Number(file.byteSize)) {
+      throw new BadRequestException({
+        errorCode: 'BYTE_SIZE_MISMATCH',
+        message: 'Uploaded object size does not match declared metadata.',
+      });
+    }
+
+    const updated = await this.txService.withTenantTransaction(orgId, async (tx) => {
+      // Phase 5 stays in UPLOADED/SCANNING quarantine until Phase 6 connects scanner worker
+      const next = await tx.storedFile.update({
+        where: { id: file.id },
+        data: {
+          status: 'SCANNING',
+          s3VersionId: head.versionId ?? null,
+        },
+      });
+      await this.outboxService.enqueue(tx, {
+        organizationId: orgId,
+        topic: 'document.scan.requested',
+        payloadJson: {
+          fileId: next.id,
+          s3Key: next.s3Key,
+          s3VersionId: next.s3VersionId,
+        },
+      });
+      await this.auditService.append(
+        {
+          actorUserId: principal.userId,
+          actorRole: principal.activeRole ?? 'VENDOR',
+          organizationId: orgId,
+          action: 'DOCUMENT_UPLOAD_CONFIRMED',
+          resourceType: 'StoredFile',
+          resourceId: next.id,
+          requestId: req.requestId ?? 'unknown',
+          metadataJson: {
+            summary: `Confirmed staging upload; quarantined pending scan (${next.originalFilename})`,
+          },
+        },
+        tx,
+      );
+      return next;
+    });
+
+    return this.serializeFile(updated);
+  }
+
+  @Get()
+  @RequireActiveOrg()
+  @Roles('PROCUREMENT_OFFICER', 'EVALUATOR', 'VENDOR', 'ORG_ADMIN')
+  @ApiOperation({
+    summary: 'List authorized documents owned by current organization (optional ?ids=...)',
+  })
+  async listOwnDocuments(
+    @CurrentUser() principal: AuthenticatedPrincipal,
+    @Query('ids') ids?: string,
+  ) {
+    const orgId = principal.activeOrgId!;
+    const hasFilter = ids !== undefined;
+    const idList = hasFilter
+      ? ids
+          .split(',')
+          .map((s) => s.trim())
+          .filter((s) => /^[0-9a-f-]{36}$/i.test(s))
+      : undefined;
+
+    if (hasFilter && (!idList || idList.length === 0)) {
+      return [];
+    }
+
+    const files = await this.prisma.storedFile.findMany({
+      where: {
+        organizationId: orgId,
+        ...(hasFilter && idList ? { id: { in: idList } } : {}),
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+    });
+    return files.map((f) => this.serializeFile(f));
+  }
+
+  @Get(':fileId/status')
+  @RequireActiveOrg()
+  @Roles('PROCUREMENT_OFFICER', 'EVALUATOR', 'VENDOR', 'ORG_ADMIN')
+  @ApiOperation({ summary: 'Check processing/scan status of own organization file' })
+  async getStatus(
+    @CurrentUser() principal: AuthenticatedPrincipal,
+    @Param('fileId', new ParseUUIDPipe()) fileId: string,
+  ) {
+    const file = await this.prisma.storedFile.findUnique({ where: { id: fileId } });
+    if (
+      !file ||
+      (file.organizationId !== principal.activeOrgId &&
+        !(file.visibilityScope === 'PUBLIC_TENDER' && file.status === 'AVAILABLE'))
+    ) {
+      throw new NotFoundException({ errorCode: 'NOT_FOUND', message: 'Stored file not found.' });
+    }
+    return this.serializeFile(file);
+  }
+
+  @Post(':fileId/download-url')
+  @HttpCode(HttpStatus.OK)
+  @RequireActiveOrg()
+  @Roles('PROCUREMENT_OFFICER', 'EVALUATOR', 'VENDOR', 'ORG_ADMIN')
+  @ApiOperation({
+    summary: 'Issue short-lived (90s) presigned download URL strictly when AVAILABLE',
+  })
+  async createDownloadUrl(
+    @CurrentUser() principal: AuthenticatedPrincipal,
+    @Param('fileId', new ParseUUIDPipe()) fileId: string,
+    @Req() req: RequestWithPrincipal,
+  ) {
+    const file = await this.prisma.storedFile.findUnique({ where: { id: fileId } });
+    if (!file) {
+      throw new NotFoundException({ errorCode: 'NOT_FOUND', message: 'Stored file not found.' });
+    }
+
+    const isOwner = file.organizationId === principal.activeOrgId;
+    const isPublicAvailable =
+      file.visibilityScope === 'PUBLIC_TENDER' && file.status === 'AVAILABLE';
+
+    if (!isOwner && !isPublicAvailable) {
+      throw new NotFoundException({ errorCode: 'NOT_FOUND', message: 'Stored file not found.' });
+    }
+
+    if (file.status !== 'AVAILABLE') {
+      throw new ForbiddenException({
+        errorCode: 'FILE_NOT_AVAILABLE',
+        message: `Document download blocked: current scan state is ${file.status}.`,
+      });
+    }
+
+    const downloadUrl = await this.s3Service.createPresignedDownloadUrl({
+      key: file.s3Key,
+      originalFilename: file.originalFilename,
+      versionId: file.s3VersionId,
+      expiresInSeconds: 90,
+    });
+
+    await this.auditService.append({
+      actorUserId: principal.userId,
+      actorRole: principal.activeRole ?? 'VENDOR',
+      organizationId: principal.activeOrgId,
+      action: 'DOCUMENT_DOWNLOAD_AUTHORIZED',
+      resourceType: 'StoredFile',
+      resourceId: file.id,
+      requestId: req.requestId ?? 'unknown',
+      metadataJson: { summary: `Authorized 90s download URL for ${file.originalFilename}` },
+    });
+
+    return {
+      downloadUrl,
+      expiresInSeconds: 90,
+    };
+  }
+}

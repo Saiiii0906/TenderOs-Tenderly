@@ -221,7 +221,18 @@ export function VendorVaultAndProfilePage({
         byteSize: file.size,
         visibilityScope: 'VENDOR_VAULT',
       });
-      setUploadProgress(70);
+      if (pending.presignedPutUrl) {
+        setUploadProgress(50);
+        const s3Res = await fetch(pending.presignedPutUrl, {
+          method: 'PUT',
+          headers: { 'Content-Type': file.type || 'application/pdf' },
+          body: file,
+        });
+        if (!s3Res.ok) {
+          throw new Error('Failed to upload document bytes to private storage.');
+        }
+      }
+      setUploadProgress(75);
       await apiClient.confirmUpload(pending.id);
       setUploadProgress(100);
       setTimeout(() => setUploadProgress(null), 500);

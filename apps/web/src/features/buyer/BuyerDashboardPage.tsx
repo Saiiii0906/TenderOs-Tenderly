@@ -30,7 +30,7 @@ export function BuyerDashboardPage({ tableOnly = false }: { tableOnly?: boolean 
   const [cancelTarget, setCancelTarget] = useState<Tender | null>(null);
   const [cancelReason, setCancelReason] = useState('');
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error } = useQuery({
     queryKey: ['buyer-tenders', activeMembership?.id, statusTab, q],
     queryFn: () =>
       apiClient.listTenders({
@@ -243,6 +243,14 @@ export function BuyerDashboardPage({ tableOnly = false }: { tableOnly?: boolean 
           ) : null}
         </div>
 
+        {isError ? (
+          <InlineAlert tone="warning" title="Tender workflows unavailable on Phase 5 backend">
+            {error instanceof Error
+              ? error.message
+              : 'Tender listing endpoints will be delivered in Phase 6.'}
+          </InlineAlert>
+        ) : null}
+
         {!tableOnly ? (
           <StaggerContainer>
             <div className="grid-kpi">
@@ -330,6 +338,14 @@ export function BuyerDashboardPage({ tableOnly = false }: { tableOnly?: boolean 
             caption="Buyer Tender Management"
           />
         </div>
+
+        {isError ? (
+          <InlineAlert tone="warning" title="Tender workflows unavailable on Phase 5 backend">
+            {error instanceof Error
+              ? error.message
+              : 'Tender listing endpoints will be delivered in Phase 6.'}
+          </InlineAlert>
+        ) : null}
 
         {!tableOnly ? (
           <div className="grid-2">

@@ -1,9 +1,17 @@
-import { mockApiClient } from './mock/mockApiClient';
+import { createHttpApiClient, ApiClientError } from './api/httpApiClient';
 import type { TenderlyApiClient } from './api/tenderlyApi';
+import { mockApiClient } from './mock/mockApiClient';
+
+const apiMode = import.meta.env.VITE_API_MODE === 'http' ? 'http' : 'mock';
+const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+
+export const isHttpApiMode = (): boolean => apiMode === 'http';
 
 /**
- * Phase 4 uses the typed mock adapter by default (VITE_API_MODE=mock).
- * Phase 5 swaps this export to the real /api/v1 HTTP client implementing TenderlyApiClient.
+ * Environment-selected API client (`VITE_API_MODE=http` or `VITE_API_MODE=mock`).
+ * Real HTTP failures never silently fall back to mock data.
  */
-export const apiClient: TenderlyApiClient = mockApiClient;
-export { ApiClientError } from './api/httpApiClient';
+export const apiClient: TenderlyApiClient =
+  apiMode === 'http' ? createHttpApiClient(apiBaseUrl) : mockApiClient;
+
+export { ApiClientError };

@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet } from 'react-router-dom';
 import { Menu, ShieldCheck, X } from 'lucide-react';
 import { useAuth } from '../app/AuthContext';
 import { getRoleHomePath } from '../utilities/permissions';
+import { isHttpApiMode } from '../services/apiClient';
 import { IconButton } from '../components/ui';
 
 export function PublicShell() {
@@ -190,7 +191,9 @@ export function PublicShell() {
           </div>
           <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
             <span className="mono" style={{ fontSize: '0.75rem', color: '#5EEAD4' }}>
-              Phase 4 Frontend • Development Mock Mode
+              {isHttpApiMode()
+                ? 'Live Backend Mode (/api/v1)'
+                : 'Phase 4 Frontend • Development Mock Mode'}
             </span>
             <button
               type="button"

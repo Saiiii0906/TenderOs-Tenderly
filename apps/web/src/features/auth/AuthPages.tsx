@@ -28,8 +28,8 @@ export function LoginPage() {
   const [searchParams] = useSearchParams();
   const { login } = useAuth();
   const [email, setEmail] = useState('officer@northstar.dev');
-  const [password, setPassword] = useState('demo-only-pass');
-  const [totpCode, setTotpCode] = useState('123456');
+  const [password, setPassword] = useState(apiClient.isMockMode ? 'demo-only-pass' : '');
+  const [totpCode, setTotpCode] = useState(apiClient.isMockMode ? '123456' : '');
   const [showReset, setShowReset] = useState(false);
   const [resetSent, setResetSent] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -41,14 +41,16 @@ export function LoginPage() {
     setLoading(true);
     try {
       const membership = await login({ email, password, totpCode });
+      const fallbackHome = getRoleHomePath(membership?.role ?? null, membership?.orgType ?? null);
       const returnTo = searchParams.get('returnTo');
-      if (returnTo && returnTo.startsWith('/')) {
-        navigate(returnTo, { replace: true });
-      } else {
-        navigate(getRoleHomePath(membership?.role ?? null, membership?.orgType ?? null), {
-          replace: true,
-        });
-      }
+      const canUseReturnTo =
+        Boolean(returnTo && returnTo.startsWith('/') && !returnTo.startsWith('//')) &&
+        !(returnTo?.startsWith('/admin') && membership?.role !== 'PLATFORM_ADMIN') &&
+        !(returnTo?.startsWith('/buyer') && membership?.orgType !== 'BUYER') &&
+        !(returnTo?.startsWith('/vendor') && membership?.orgType !== 'VENDOR') &&
+        !(returnTo?.startsWith('/evaluator') && membership?.role !== 'EVALUATOR') &&
+        !(returnTo?.startsWith('/org/') && membership?.role !== 'ORG_ADMIN');
+      navigate(canUseReturnTo && returnTo ? returnTo : fallbackHome, { replace: true });
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Sign-in failed');
     } finally {
@@ -84,12 +86,15 @@ export function LoginPage() {
             </span>
           </div>
           <p style={{ fontSize: '0.875rem', color: '#CBD5E1' }}>
-            Development-only mock authentication simulates role-based access control. Real JWT,
-            password hashing, and tenant isolation are enforced by the NestJS backend in Phase 5+.
+            {apiClient.isMockMode
+              ? 'Development-only mock authentication simulates role-based access control.'
+              : 'Live NestJS API authentication with Argon2id hashing, HttpOnly cookies, CSRF tokens, and strict tenant isolation.'}
           </p>
           <div className="stack-sm" style={{ marginTop: 8 }}>
             <div style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#5EEAD4' }}>
-              Quick-Fill Development Persona:
+              {apiClient.isMockMode
+                ? 'Quick-Fill Development Persona:'
+                : 'Seeded Workspace Accounts:'}
             </div>
             {DEV_PERSONAS.map((p) => (
               <button
@@ -97,8 +102,8 @@ export function LoginPage() {
                 type="button"
                 onClick={() => {
                   setEmail(p.email);
-                  setPassword('demo-only-pass');
-                  setTotpCode(p.mfa);
+                  setPassword(apiClient.isMockMode ? 'demo-only-pass' : '');
+                  setTotpCode(apiClient.isMockMode ? p.mfa : '');
                   setErrorMsg(null);
                 }}
                 style={{
@@ -190,16 +195,50 @@ export function LoginPage() {
                 label="Account Email for Password Reset"
                 type="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setErrorMsg(null);
+                  setResetSent(false);
+                  setEmail(e.target.value);
+                }}
               />
+              {errorMsg ? (
+                <InlineAlert tone="error" title="Reset Request Failed">
+                  {errorMsg}
+                </InlineAlert>
+              ) : null}
               {resetSent ? (
-                <InlineAlert tone="success" title="Mock Reset Dispatched">
-                  In production, a short-lived reset link is sent via Amazon SES.
+                <InlineAlert tone="success" title="Reset Instructions Dispatched">
+                  {apiClient.isMockMode
+                    ? 'Mock mode: in production, a short-lived reset link is sent via Amazon SES.'
+                    : 'If an active account matches that email, reset instructions were sent to local Mailpit SMTP.'}
                 </InlineAlert>
               ) : null}
               <div className="row-wrap">
-                <Button onClick={() => setResetSent(true)}>Send Reset Link</Button>
-                <Button variant="secondary" onClick={() => setShowReset(false)}>
+                <Button
+                  onClick={async () => {
+                    setErrorMsg(null);
+                    setResetSent(false);
+                    try {
+                      if (apiClient.requestPasswordReset) {
+                        await apiClient.requestPasswordReset(email);
+                      }
+                      setResetSent(true);
+                    } catch (err) {
+                      setErrorMsg(
+                        err instanceof Error ? err.message : 'Unable to send reset instructions.',
+                      );
+                    }
+                  }}
+                >
+                  Send Reset Link
+                </Button>
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setErrorMsg(null);
+                    setShowReset(false);
+                  }}
+                >
                   Back to Sign In
                 </Button>
               </div>

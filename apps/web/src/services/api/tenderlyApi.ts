@@ -76,6 +76,7 @@ export interface TenderlyApiClient {
   getMe(): Promise<AuthContextPayload>;
   getSessions(): Promise<SessionRecord[]>;
   revokeSession(sessionId: string): Promise<void>;
+  requestPasswordReset?(email: string): Promise<{ message: string }>;
 
   // Organizations & Memberships
   registerOrganization(input: {
@@ -145,7 +146,7 @@ export interface TenderlyApiClient {
     declaredMime: string;
     byteSize: number;
     visibilityScope: FileVisibilityScope;
-  }): Promise<StoredFile>;
+  }): Promise<StoredFile & { presignedPutUrl?: string }>;
   confirmUpload(fileId: string): Promise<StoredFile>;
   getDocumentStatus(fileId: string): Promise<StoredFile>;
   listDocumentsByIds(fileIds: string[]): Promise<StoredFile[]>;

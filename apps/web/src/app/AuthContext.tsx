@@ -10,6 +10,7 @@ interface AuthContextValue {
   memberships: Membership[];
   activeMembership: Membership | null;
   activeRole: RoleType | null;
+  isRestoringSession: boolean;
   sessionExpired: boolean;
   isSwitchingOrg: boolean;
   scenarioMode: MockScenarioMode;
@@ -32,6 +33,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [memberships, setMemberships] = useState<Membership[]>([]);
   const [activeMembership, setActiveMembership] = useState<Membership | null>(null);
+  const [isRestoringSession, setIsRestoringSession] = useState<boolean>(
+    () => !apiClient.isMockMode,
+  );
   const [sessionExpired, setSessionExpired] = useState(false);
   const [isSwitchingOrg, setIsSwitchingOrg] = useState(false);
   const [scenarioMode, setScenarioState] = useState<MockScenarioMode>('SUCCESS');
@@ -61,6 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setMemberships(payload.memberships);
       setActiveMembership(payload.activeMembership);
       setSessionExpired(false);
+      setIsRestoringSession(false);
       notify(`Signed in as ${payload.user.fullName}`, 'success');
       return payload.activeMembership;
     },
@@ -94,20 +99,51 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(async () => {
-    authEpochRef.current += 1;
+    const epoch = ++authEpochRef.current;
     try {
       await apiClient.logout();
+    } catch {
+      // Clear local session state even if network/session already expired
     } finally {
-      queryClient.clear();
-      setUser(null);
-      setMemberships([]);
-      setActiveMembership(null);
-      setSessionExpired(false);
+      if (epoch === authEpochRef.current) {
+        queryClient.clear();
+        setUser(null);
+        setMemberships([]);
+        setActiveMembership(null);
+        setSessionExpired(false);
+      }
     }
   }, [queryClient]);
 
   const markSessionExpired = useCallback(() => {
     setSessionExpired(true);
+  }, []);
+
+  // Restore authenticated browser session from HttpOnly cookie in real HTTP mode
+  useEffect(() => {
+    if (apiClient.isMockMode) return;
+    let active = true;
+    const epoch = authEpochRef.current;
+
+    apiClient
+      .getMe()
+      .then((payload) => {
+        if (!active || epoch !== authEpochRef.current) return;
+        setUser(payload.user);
+        setMemberships(payload.memberships);
+        setActiveMembership(payload.activeMembership);
+        setSessionExpired(false);
+      })
+      .catch(() => {
+        // Unauthenticated visitor or expired cookie; remain signed out cleanly
+      })
+      .finally(() => {
+        if (active) setIsRestoringSession(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Listen globally for 401 session-revoked errors in query cache
@@ -130,6 +166,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         memberships,
         activeMembership,
         activeRole: activeMembership?.role ?? null,
+        isRestoringSession,
         sessionExpired,
         isSwitchingOrg,
         scenarioMode,
