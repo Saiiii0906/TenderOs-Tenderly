@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Sparkles } from 'lucide-react';
-import { apiClient } from '../../services/apiClient';
+import { apiClient, isHttpApiMode } from '../../services/apiClient';
 import { useAuth } from '../../app/AuthContext';
 import { validateCriteriaWeights, validateUploadFileMetadata } from '../../utilities/permissions';
 import { PageTransition } from '../../components/motion/MotionPrimitives';
@@ -135,7 +135,7 @@ function TenderWizardForm({ existingTender }: { existingTender?: Tender }) {
   );
 
   const [documentIds, setDocumentIds] = useState<string[]>(
-    initialVersion?.documentIds ?? ['file-rfp-104-v2'],
+    initialVersion?.documentIds ?? (isHttpApiMode() ? [] : ['file-rfp-104-v2']),
   );
 
   // Poll nonterminal documents attached to wizard
@@ -226,27 +226,51 @@ function TenderWizardForm({ existingTender }: { existingTender?: Tender }) {
       setUploadErr(check.error ?? 'Invalid file.');
       return;
     }
-    const created = await apiClient.requestUpload({
-      originalFilename: file.name,
-      declaredMime: file.type || 'application/pdf',
-      byteSize: file.size,
-      visibilityScope: 'PUBLIC_TENDER',
-    });
-    await apiClient.confirmUpload(created.id);
-    setDocumentIds((prev) => [...prev, created.id]);
-    setDirty(true);
-    notify(`Uploaded "${file.name}" for scan verification.`, 'info');
+    try {
+      const mime = file.type || 'application/pdf';
+      const created = await apiClient.requestUpload({
+        originalFilename: file.name,
+        declaredMime: mime,
+        byteSize: file.size,
+        visibilityScope: 'PUBLIC_TENDER',
+      });
+      if (created.presignedPutUrl) {
+        const putRes = await fetch(created.presignedPutUrl, {
+          method: 'PUT',
+          headers: { 'Content-Type': mime },
+          body: file,
+        });
+        if (!putRes.ok) {
+          throw new Error(`Staging storage upload failed (${putRes.status}).`);
+        }
+      }
+      await apiClient.confirmUpload(created.id);
+      setDocumentIds((prev) => [...prev, created.id]);
+      setDirty(true);
+      notify(`Uploaded "${file.name}" for scan verification.`, 'info');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to upload document.';
+      setUploadErr(msg);
+      notify(msg, 'error');
+    }
   };
 
   const triggerAiExtract = async () => {
-    const saved = await saveDraftMutation.mutateAsync();
-    const job = await apiClient.requestAiJob({
-      jobType: 'ELIGIBILITY_EXTRACTION',
-      tenderId: saved.id,
-      tenderVersionNumber: saved.currentVersion,
-      idempotencyKey: `wizard-elig-${saved.id}-${Date.now()}`,
-    });
-    setActiveAiJobId(job.id);
+    try {
+      const saved = await saveDraftMutation.mutateAsync();
+      const job = await apiClient.requestAiJob({
+        jobType: 'ELIGIBILITY_EXTRACTION',
+        tenderId: saved.id,
+        tenderVersionNumber: saved.currentVersion,
+        idempotencyKey: `wizard-elig-${saved.id}-${Date.now()}`,
+      });
+      setActiveAiJobId(job.id);
+    } catch (err) {
+      notify(
+        err instanceof Error ? err.message : 'AI Extraction unavailable until Phase 8.',
+        'info',
+      );
+    }
   };
 
   return (
@@ -583,6 +607,34 @@ function TenderWizardForm({ existingTender }: { existingTender?: Tender }) {
               />
               <DocumentList
                 files={attachedFiles}
+                onDownload={async (f) => {
+                  const win = !apiClient.isMockMode ? window.open('about:blank', '_blank') : null;
+                  if (win) win.opener = null;
+                  try {
+                    const res = await apiClient.requestDownloadUrl(
+                      f.id,
+                      savedTenderId ?? undefined,
+                    );
+                    if (win) {
+                      win.location.replace(res.downloadUrl);
+                    }
+                    notify(`Presigned URL ready for ${f.originalFilename}.`, 'success');
+                  } catch (err) {
+                    win?.close();
+                    notify(err instanceof Error ? err.message : 'Download unavailable.', 'error');
+                  }
+                }}
+                onRetry={async (f) => {
+                  if (f.status === 'QUARANTINED' || f.status === 'REJECTED') {
+                    notify('Upload a clean replacement file using the uploader above.', 'info');
+                    return;
+                  }
+                  if (apiClient.retryDocumentScan) {
+                    await apiClient.retryDocumentScan(f.id);
+                    await queryClient.invalidateQueries({ queryKey: ['wizard-files'] });
+                    notify(`Re-queued scan for ${f.originalFilename}.`, 'info');
+                  }
+                }}
                 onRemove={(f) => {
                   setDocumentIds((prev) => prev.filter((fid) => fid !== f.id));
                   setDirty(true);

@@ -22,6 +22,8 @@ import { randomUUID } from 'node:crypto';
 import {
   CurrentUser,
   DenyPlatformAdmin,
+  OptionalUser,
+  Public,
   RequestWithPrincipal,
   RequireActiveOrg,
   Roles,
@@ -284,17 +286,101 @@ export class DocumentsController {
     return this.serializeFile(updated);
   }
 
-  @Get()
+  private async isPublishedPublicDocument(fileId: string): Promise<boolean> {
+    const link = await this.prisma.tenderDocument.findFirst({
+      where: {
+        storedFileId: fileId,
+        isPublic: true,
+        tenderVersion: {
+          tender: {
+            status: { not: 'DRAFT' },
+            deletedAt: null,
+          },
+        },
+      },
+      select: { id: true },
+    });
+    return Boolean(link);
+  }
+
+  @Post(':fileId/retry-scan')
+  @HttpCode(HttpStatus.ACCEPTED)
   @RequireActiveOrg()
-  @Roles('PROCUREMENT_OFFICER', 'EVALUATOR', 'VENDOR', 'ORG_ADMIN')
-  @ApiOperation({
-    summary: 'List authorized documents owned by current organization (optional ?ids=...)',
-  })
-  async listOwnDocuments(
+  @Roles('PROCUREMENT_OFFICER', 'VENDOR', 'ORG_ADMIN')
+  @ApiOperation({ summary: 'Retry scan outbox dispatch for own stuck UPLOADED/SCANNING file' })
+  async retryScan(
     @CurrentUser() principal: AuthenticatedPrincipal,
-    @Query('ids') ids?: string,
+    @Param('fileId', new ParseUUIDPipe()) fileId: string,
+    @Req() req: RequestWithPrincipal,
   ) {
     const orgId = principal.activeOrgId!;
+    const file = await this.prisma.storedFile.findUnique({ where: { id: fileId } });
+    if (!file || file.organizationId !== orgId) {
+      throw new NotFoundException({ errorCode: 'NOT_FOUND', message: 'Stored file not found.' });
+    }
+    if (file.status === 'QUARANTINED' || file.status === 'REJECTED') {
+      throw new ConflictException({
+        errorCode: 'FILE_QUARANTINED',
+        message:
+          'Quarantined or rejected files cannot be re-scanned in place; upload a replacement.',
+      });
+    }
+    if (file.status !== 'UPLOADED' && file.status !== 'SCANNING') {
+      throw new ConflictException({
+        errorCode: 'INVALID_FILE_STATE',
+        message: `Retry is unavailable for status ${file.status}.`,
+      });
+    }
+
+    const updated = await this.txService.withTenantTransaction(orgId, async (tx) => {
+      const res = await tx.storedFile.updateMany({
+        where: { id: file.id, status: { in: ['UPLOADED', 'SCANNING'] } },
+        data: { status: 'SCANNING' },
+      });
+      if (res.count !== 1) {
+        throw new ConflictException({
+          errorCode: 'INVALID_FILE_STATE',
+          message: 'File scan state changed before retry could enqueue.',
+        });
+      }
+      const next = await tx.storedFile.findUniqueOrThrow({ where: { id: file.id } });
+      await this.outboxService.enqueue(tx, {
+        organizationId: orgId,
+        topic: 'document.scan.requested',
+        payloadJson: {
+          fileId: next.id,
+          s3Key: next.s3Key,
+          s3VersionId: next.s3VersionId,
+        },
+      });
+      await this.auditService.append(
+        {
+          actorUserId: principal.userId,
+          actorRole: principal.activeRole ?? 'VENDOR',
+          organizationId: orgId,
+          action: 'DOCUMENT_SCAN_RETRIED',
+          resourceType: 'StoredFile',
+          resourceId: next.id,
+          requestId: req.requestId ?? 'unknown',
+          metadataJson: { summary: `Re-queued malware scan for ${next.originalFilename}` },
+        },
+        tx,
+      );
+      return next;
+    });
+
+    return this.serializeFile(updated);
+  }
+
+  @Public()
+  @Get()
+  @ApiOperation({
+    summary: 'List authorized own files or published public tender files (?ids=...)',
+  })
+  async listOwnDocuments(
+    @OptionalUser() principal: AuthenticatedPrincipal | undefined,
+    @Query('ids') ids?: string,
+  ) {
     const hasFilter = ids !== undefined;
     const idList = hasFilter
       ? ids
@@ -307,10 +393,44 @@ export class DocumentsController {
       return [];
     }
 
+    const orgId = principal?.activeOrgId;
+    if (!principal || !orgId) {
+      if (!hasFilter || !idList) {
+        return [];
+      }
+      const files = await this.prisma.storedFile.findMany({
+        where: {
+          id: { in: idList },
+          visibilityScope: 'PUBLIC_TENDER',
+          status: 'AVAILABLE',
+          tenderDocuments: {
+            some: {
+              isPublic: true,
+              tenderVersion: { tender: { status: { not: 'DRAFT' }, deletedAt: null } },
+            },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+      return files.map((f) => this.serializeFile(f));
+    }
+
     const files = await this.prisma.storedFile.findMany({
       where: {
-        organizationId: orgId,
-        ...(hasFilter && idList ? { id: { in: idList } } : {}),
+        ...(hasFilter && idList ? { id: { in: idList } } : { organizationId: orgId }),
+        OR: [
+          { organizationId: orgId },
+          {
+            visibilityScope: 'PUBLIC_TENDER',
+            status: 'AVAILABLE',
+            tenderDocuments: {
+              some: {
+                isPublic: true,
+                tenderVersion: { tender: { status: { not: 'DRAFT' }, deletedAt: null } },
+              },
+            },
+          },
+        ],
       },
       orderBy: { createdAt: 'desc' },
       take: 100,
@@ -321,31 +441,34 @@ export class DocumentsController {
   @Get(':fileId/status')
   @RequireActiveOrg()
   @Roles('PROCUREMENT_OFFICER', 'EVALUATOR', 'VENDOR', 'ORG_ADMIN')
-  @ApiOperation({ summary: 'Check processing/scan status of own organization file' })
+  @ApiOperation({ summary: 'Check processing/scan status of authorized file' })
   async getStatus(
     @CurrentUser() principal: AuthenticatedPrincipal,
     @Param('fileId', new ParseUUIDPipe()) fileId: string,
   ) {
     const file = await this.prisma.storedFile.findUnique({ where: { id: fileId } });
-    if (
-      !file ||
-      (file.organizationId !== principal.activeOrgId &&
-        !(file.visibilityScope === 'PUBLIC_TENDER' && file.status === 'AVAILABLE'))
-    ) {
+    if (!file) {
+      throw new NotFoundException({ errorCode: 'NOT_FOUND', message: 'Stored file not found.' });
+    }
+    const isOwner = file.organizationId === principal.activeOrgId;
+    const isPublicPublished =
+      file.visibilityScope === 'PUBLIC_TENDER' &&
+      file.status === 'AVAILABLE' &&
+      (await this.isPublishedPublicDocument(file.id));
+    if (!isOwner && !isPublicPublished) {
       throw new NotFoundException({ errorCode: 'NOT_FOUND', message: 'Stored file not found.' });
     }
     return this.serializeFile(file);
   }
 
+  @Public()
   @Post(':fileId/download-url')
   @HttpCode(HttpStatus.OK)
-  @RequireActiveOrg()
-  @Roles('PROCUREMENT_OFFICER', 'EVALUATOR', 'VENDOR', 'ORG_ADMIN')
   @ApiOperation({
     summary: 'Issue short-lived (90s) presigned download URL strictly when AVAILABLE',
   })
   async createDownloadUrl(
-    @CurrentUser() principal: AuthenticatedPrincipal,
+    @OptionalUser() principal: AuthenticatedPrincipal | undefined,
     @Param('fileId', new ParseUUIDPipe()) fileId: string,
     @Req() req: RequestWithPrincipal,
   ) {
@@ -354,12 +477,24 @@ export class DocumentsController {
       throw new NotFoundException({ errorCode: 'NOT_FOUND', message: 'Stored file not found.' });
     }
 
-    const isOwner = file.organizationId === principal.activeOrgId;
-    const isPublicAvailable =
-      file.visibilityScope === 'PUBLIC_TENDER' && file.status === 'AVAILABLE';
+    const isOwner = Boolean(
+      principal?.activeOrgId && file.organizationId === principal.activeOrgId,
+    );
+    const isPublicCandidate = file.visibilityScope === 'PUBLIC_TENDER';
 
-    if (!isOwner && !isPublicAvailable) {
-      throw new NotFoundException({ errorCode: 'NOT_FOUND', message: 'Stored file not found.' });
+    if (!isOwner) {
+      if (!isPublicCandidate) {
+        if (!principal) {
+          throw new NotFoundException({
+            errorCode: 'NOT_FOUND',
+            message: 'Stored file not found.',
+          });
+        }
+        throw new NotFoundException({ errorCode: 'NOT_FOUND', message: 'Stored file not found.' });
+      }
+      if (file.status !== 'AVAILABLE' || !(await this.isPublishedPublicDocument(file.id))) {
+        throw new NotFoundException({ errorCode: 'NOT_FOUND', message: 'Stored file not found.' });
+      }
     }
 
     if (file.status !== 'AVAILABLE') {
@@ -377,9 +512,9 @@ export class DocumentsController {
     });
 
     await this.auditService.append({
-      actorUserId: principal.userId,
-      actorRole: principal.activeRole ?? 'VENDOR',
-      organizationId: principal.activeOrgId,
+      actorUserId: principal?.userId ?? null,
+      actorRole: principal?.activeRole ?? 'SYSTEM',
+      organizationId: principal?.activeOrgId ?? file.organizationId,
       action: 'DOCUMENT_DOWNLOAD_AUTHORIZED',
       resourceType: 'StoredFile',
       resourceId: file.id,

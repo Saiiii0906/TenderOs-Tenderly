@@ -66,9 +66,34 @@ describe('Phase 5 Frontend HTTP Adapter Integration & Auth Security', () => {
       errorCode: 'NETWORK_FAILURE',
     });
 
-    // Unimplemented Phase 6–8 endpoints return explicit 501
-    await expect(http.listTenders()).rejects.toBeInstanceOf(ApiClientError);
-    await expect(http.listTenders()).rejects.toMatchObject({
+    // Phase 6 tender listing sends real GET /api/v1/tenders query without mock fallback
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({ data: [], meta: { page: 1, limit: 20, total: 0, totalPages: 1 } }),
+        {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        },
+      ),
+    ) as unknown as typeof fetch;
+    const tendersRes = await http.listTenders({ scope: 'public', status: 'PUBLISHED', limit: 10 });
+    expect(tendersRes.meta.total).toBe(0);
+    expect((globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0]?.[0]).toBe(
+      '/api/v1/tenders?scope=public&status=PUBLISHED&limit=10',
+    );
+
+    // Unimplemented Phase 7–8 endpoints still return explicit 501
+    await expect(
+      http.submitProposal('t-1', 'p-1', { acknowledgedTenderVersion: 1, idempotencyKey: 'k-1' }),
+    ).rejects.toBeInstanceOf(ApiClientError);
+    await expect(
+      http.requestAiJob({
+        jobType: 'TENDER_SUMMARY',
+        tenderId: 't-1',
+        tenderVersionNumber: 1,
+        idempotencyKey: 'ai-1',
+      }),
+    ).rejects.toMatchObject({
       statusCode: 501,
       errorCode: 'PHASE_NOT_IMPLEMENTED',
     });

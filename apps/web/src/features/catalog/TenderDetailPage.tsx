@@ -50,13 +50,29 @@ export function TenderDetailPage() {
 
   const { data: aiJobs = [] } = useQuery({
     queryKey: ['tender-ai-public', tenderId, activeMembership?.id],
-    queryFn: () => apiClient.listAiJobsForTender(tenderId),
+    queryFn: async () => {
+      try {
+        return await apiClient.listAiJobsForTender(tenderId);
+      } catch (err) {
+        if ((err as { statusCode?: number })?.statusCode === 501) return [];
+        throw err;
+      }
+    },
+    retry: false,
     enabled: Boolean(tenderId && tender && activeRole !== 'PLATFORM_ADMIN'),
   });
 
   const { data: award } = useQuery({
     queryKey: ['tender-public-award', tenderId],
-    queryFn: () => apiClient.getAward(tenderId),
+    queryFn: async () => {
+      try {
+        return await apiClient.getAward(tenderId);
+      } catch (err) {
+        if ((err as { statusCode?: number })?.statusCode === 501) return null;
+        throw err;
+      }
+    },
+    retry: false,
     enabled: Boolean(tenderId && tender?.status === 'AWARDED'),
   });
 
@@ -253,11 +269,24 @@ export function TenderDetailPage() {
                 <DocumentList
                   files={docs}
                   onDownload={async (file) => {
-                    const res = await apiClient.requestDownloadUrl(file.id, tender.id);
-                    notify(
-                      `Short-lived presigned URL (${res.expiresInSeconds}s) ready for ${file.originalFilename}`,
-                      'success',
-                    );
+                    const win = !apiClient.isMockMode ? window.open('about:blank', '_blank') : null;
+                    if (win) win.opener = null;
+                    try {
+                      const res = await apiClient.requestDownloadUrl(file.id, tender.id);
+                      if (win) {
+                        win.location.replace(res.downloadUrl);
+                      }
+                      notify(
+                        `Short-lived presigned URL (${res.expiresInSeconds}s) ready for ${file.originalFilename}`,
+                        'success',
+                      );
+                    } catch (err) {
+                      win?.close();
+                      notify(
+                        err instanceof Error ? err.message : 'Document download blocked.',
+                        'error',
+                      );
+                    }
                   }}
                 />
               </div>

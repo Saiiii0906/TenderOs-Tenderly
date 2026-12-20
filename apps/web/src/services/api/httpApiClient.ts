@@ -9,7 +9,7 @@ import type {
   StoredFile,
   VendorProfile,
 } from '../../types/domain';
-import type { AuthContextPayload, TenderlyApiClient } from './tenderlyApi';
+import type { AuthContextPayload, TenderQueryParams, TenderlyApiClient } from './tenderlyApi';
 
 export class ApiClientError extends Error {
   readonly statusCode: number;
@@ -215,6 +215,12 @@ export function createHttpApiClient(baseUrl = '/api/v1'): TenderlyApiClient {
         body: '{}',
       });
     },
+    retryDocumentScan(fileId) {
+      return request<StoredFile>(`/documents/${encodeURIComponent(fileId)}/retry-scan`, {
+        method: 'POST',
+        body: '{}',
+      });
+    },
     getDocumentStatus(fileId) {
       return request<StoredFile>(`/documents/${encodeURIComponent(fileId)}/status`);
     },
@@ -253,26 +259,86 @@ export function createHttpApiClient(baseUrl = '/api/v1'): TenderlyApiClient {
     getHealthReady() {
       return request('/health/ready');
     },
+    listPublicBuyers() {
+      return request<Array<{ id: string; name: string }>>('/organizations/directory/buyers');
+    },
 
-    // Explicit Phase 6–8 deferred boundaries (no silent mock fallback)
-    listTenders: () =>
-      Promise.reject(notImplementedPhaseError('Tender catalog & listing', 'Phase 6')),
-    getTender: () => Promise.reject(notImplementedPhaseError('Tender retrieval', 'Phase 6')),
-    createTenderDraft: () =>
-      Promise.reject(notImplementedPhaseError('Tender authoring', 'Phase 6')),
-    updateTenderDraft: () =>
-      Promise.reject(notImplementedPhaseError('Tender draft updates', 'Phase 6')),
-    publishTender: () => Promise.reject(notImplementedPhaseError('Tender publication', 'Phase 6')),
-    amendTender: () => Promise.reject(notImplementedPhaseError('Tender amendments', 'Phase 6')),
-    closeSubmissions: () =>
-      Promise.reject(notImplementedPhaseError('Close submissions', 'Phase 6')),
-    cancelTender: () => Promise.reject(notImplementedPhaseError('Cancel tender', 'Phase 6')),
-    listClarifications: () =>
-      Promise.reject(notImplementedPhaseError('Clarifications Q&A', 'Phase 6')),
-    submitClarification: () =>
-      Promise.reject(notImplementedPhaseError('Submit clarification', 'Phase 6')),
-    answerClarification: () =>
-      Promise.reject(notImplementedPhaseError('Answer clarification', 'Phase 6')),
+    // Phase 6: Tenders, Amendments, Clarifications
+    listTenders(params?: TenderQueryParams) {
+      const qs = new URLSearchParams();
+      if (params?.scope) qs.set('scope', params.scope);
+      if (params?.q) qs.set('q', params.q);
+      if (params?.category && params.category !== 'ALL') qs.set('category', params.category);
+      if (params?.buyerOrgId && params?.buyerOrgId !== 'ALL')
+        qs.set('buyerOrgId', params.buyerOrgId);
+      if (params?.status && params.status !== 'ALL') qs.set('status', params.status);
+      if (params?.closingBefore) qs.set('closingBefore', params.closingBefore);
+      if (params?.sortBy) qs.set('sortBy', params.sortBy);
+      if (params?.sortOrder) qs.set('sortOrder', params.sortOrder);
+      if (params?.page) qs.set('page', String(params.page));
+      if (params?.limit) qs.set('limit', String(params.limit));
+      const suffix = qs.toString() ? `?${qs.toString()}` : '';
+      return request(`/tenders${suffix}`);
+    },
+    getTender(tenderId) {
+      return request(`/tenders/${encodeURIComponent(tenderId)}`);
+    },
+    createTenderDraft(input) {
+      return request('/tenders', {
+        method: 'POST',
+        body: JSON.stringify(input),
+      });
+    },
+    updateTenderDraft(tenderId, input) {
+      return request(`/tenders/${encodeURIComponent(tenderId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(input),
+      });
+    },
+    publishTender(tenderId) {
+      return request(`/tenders/${encodeURIComponent(tenderId)}/publish`, {
+        method: 'POST',
+        body: '{}',
+      });
+    },
+    amendTender(tenderId, input) {
+      return request(`/tenders/${encodeURIComponent(tenderId)}/amendments`, {
+        method: 'POST',
+        body: JSON.stringify(input),
+      });
+    },
+    closeSubmissions(tenderId) {
+      return request(`/tenders/${encodeURIComponent(tenderId)}/close-submissions`, {
+        method: 'POST',
+        body: '{}',
+      });
+    },
+    cancelTender(tenderId, reason) {
+      return request(`/tenders/${encodeURIComponent(tenderId)}/cancel`, {
+        method: 'POST',
+        body: JSON.stringify({ reason }),
+      });
+    },
+    listClarifications(tenderId) {
+      return request(`/tenders/${encodeURIComponent(tenderId)}/clarifications`);
+    },
+    submitClarification(tenderId, questionText) {
+      return request(`/tenders/${encodeURIComponent(tenderId)}/clarifications`, {
+        method: 'POST',
+        body: JSON.stringify({ questionText }),
+      });
+    },
+    answerClarification(tenderId, questionId, answerText) {
+      return request(
+        `/tenders/${encodeURIComponent(tenderId)}/clarifications/${encodeURIComponent(questionId)}/answer`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ answerText }),
+        },
+      );
+    },
+
+    // Explicit Phase 7–8 deferred boundaries (no silent mock fallback)
     getMyProposal: () => Promise.reject(notImplementedPhaseError('Proposal retrieval', 'Phase 7')),
     listVendorProposals: () =>
       Promise.reject(notImplementedPhaseError('Vendor proposals', 'Phase 7')),

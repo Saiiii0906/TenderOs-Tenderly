@@ -290,12 +290,30 @@ export function VendorVaultAndProfilePage({
             <DocumentList
               files={vaultFiles}
               onDownload={async (f: StoredFile) => {
-                const res = await apiClient.requestDownloadUrl(f.id);
-                notify(`Presigned download URL (${res.expiresInSeconds}s) ready.`, 'success');
+                const win = !apiClient.isMockMode ? window.open('about:blank', '_blank') : null;
+                if (win) win.opener = null;
+                try {
+                  const res = await apiClient.requestDownloadUrl(f.id);
+                  if (win) {
+                    win.location.replace(res.downloadUrl);
+                  }
+                  notify(`Presigned download URL (${res.expiresInSeconds}s) ready.`, 'success');
+                } catch (err) {
+                  win?.close();
+                  notify(err instanceof Error ? err.message : 'Download blocked.', 'error');
+                }
               }}
-              onRetry={() =>
-                notify('Select a clean replacement file using the uploader above.', 'info')
-              }
+              onRetry={async (f: StoredFile) => {
+                if (f.status === 'QUARANTINED' || f.status === 'REJECTED') {
+                  notify('Select a clean replacement file using the uploader above.', 'info');
+                  return;
+                }
+                if (apiClient.retryDocumentScan) {
+                  await apiClient.retryDocumentScan(f.id);
+                  await queryClient.invalidateQueries({ queryKey: ['vendor-profile'] });
+                  notify(`Re-queued scan for ${f.originalFilename}.`, 'info');
+                }
+              }}
             />
           </div>
 

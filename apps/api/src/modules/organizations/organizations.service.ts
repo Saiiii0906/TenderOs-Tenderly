@@ -669,4 +669,17 @@ export class OrganizationsService {
       );
     });
   }
+
+  async listPublicBuyers() {
+    const buyers = await this.prisma.organization.findMany({
+      where: {
+        orgType: 'BUYER',
+        status: 'ACTIVE',
+        tenders: { some: { status: { not: 'DRAFT' }, deletedAt: null } },
+      },
+      select: { id: true, name: true },
+      orderBy: { name: 'asc' },
+    });
+    return buyers;
+  }
 }

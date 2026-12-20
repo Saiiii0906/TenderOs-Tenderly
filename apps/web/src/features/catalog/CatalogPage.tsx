@@ -34,6 +34,17 @@ export function CatalogPage() {
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
   const [page, setPage] = useState(1);
 
+  const { data: buyerOrgs = [] } = useQuery({
+    queryKey: ['public-buyer-directory'],
+    queryFn: () =>
+      apiClient.listPublicBuyers
+        ? apiClient.listPublicBuyers()
+        : Promise.resolve([
+            { id: 'org-buyer-northstar', name: 'Northstar Public Transit' },
+            { id: 'org-buyer-metro', name: 'Metro Water & Power' },
+          ]),
+  });
+
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: [
       'public-catalog',
@@ -189,8 +200,12 @@ export function CatalogPage() {
               }}
               options={[
                 { value: 'ALL', label: 'All Organizations' },
-                { value: 'org-buyer-northstar', label: 'Northstar Public Transit' },
-                { value: 'org-buyer-metro', label: 'Metro Water & Power' },
+                ...(buyerOrgs.length > 0
+                  ? buyerOrgs.map((org) => ({ value: org.id, label: org.name }))
+                  : [
+                      { value: 'org-buyer-northstar', label: 'Northstar Public Transit' },
+                      { value: 'org-buyer-metro', label: 'Metro Water & Power' },
+                    ]),
               ]}
             />
           </div>

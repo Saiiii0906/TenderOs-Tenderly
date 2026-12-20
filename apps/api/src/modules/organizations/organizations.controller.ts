@@ -68,6 +68,13 @@ export class OrganizationsController {
     });
   }
 
+  @Public()
+  @Get('directory/buyers')
+  @ApiOperation({ summary: 'Public active Buyer organization directory for catalog filtering' })
+  async listPublicBuyers() {
+    return this.orgsService.listPublicBuyers();
+  }
+
   @Get(':orgId')
   @ApiBearerAuth()
   @Roles('PLATFORM_ADMIN', 'ORG_ADMIN', 'PROCUREMENT_OFFICER', 'EVALUATOR', 'VENDOR')

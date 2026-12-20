@@ -91,6 +91,7 @@ export interface TenderlyApiClient {
     status?: string;
     q?: string;
   }): Promise<PaginatedResponse<Organization>>;
+  listPublicBuyers?(): Promise<Array<{ id: string; name: string }>>;
   updateOrganizationStatus(
     orgId: string,
     status: OrgStatus,
@@ -148,6 +149,7 @@ export interface TenderlyApiClient {
     visibilityScope: FileVisibilityScope;
   }): Promise<StoredFile & { presignedPutUrl?: string }>;
   confirmUpload(fileId: string): Promise<StoredFile>;
+  retryDocumentScan?(fileId: string): Promise<StoredFile>;
   getDocumentStatus(fileId: string): Promise<StoredFile>;
   listDocumentsByIds(fileIds: string[]): Promise<StoredFile[]>;
   requestDownloadUrl(

@@ -37,6 +37,10 @@ export const envSchema = z.object({
   SMTP_HOST: z.string().default('127.0.0.1'),
   SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
   SMTP_FROM: z.string().default('no-reply@tenderly.local'),
+  SCANNER_MODE: z.enum(['dev_signature', 'clamav']).default('dev_signature'),
+  CLAMAV_HOST: z.string().default('127.0.0.1'),
+  CLAMAV_PORT: z.coerce.number().int().min(1).max(65535).default(3310),
+  OUTBOX_WORKER_ENABLED: boolString.default(true),
   SWAGGER_ENABLED: boolString.default(false),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });

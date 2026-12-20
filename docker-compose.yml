@@ -81,6 +81,10 @@ services:
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
       SMTP_FROM: no-reply@tenderly.local
+      SCANNER_MODE: ${SCANNER_MODE:-dev_signature}
+      CLAMAV_HOST: ${CLAMAV_HOST:-clamav}
+      CLAMAV_PORT: ${CLAMAV_PORT:-3310}
+      OUTBOX_WORKER_ENABLED: ${OUTBOX_WORKER_ENABLED:-true}
       SWAGGER_ENABLED: ${SWAGGER_ENABLED:-true}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     ports:
@@ -110,6 +114,20 @@ services:
       interval: 30s
       timeout: 3s
       retries: 3
+    restart: unless-stopped
+
+  clamav:
+    image: clamav/clamav:stable
+    container_name: tenderly-clamav
+    profiles:
+      - scanner
+    ports:
+      - "${CLAMAV_PORT:-3310}:3310"
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
     restart: unless-stopped
 
 volumes:

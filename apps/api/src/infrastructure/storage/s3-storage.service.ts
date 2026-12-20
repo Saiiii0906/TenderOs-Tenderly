@@ -6,6 +6,7 @@ import {
   GetObjectCommand,
   HeadBucketCommand,
   HeadObjectCommand,
+  PutBucketVersioningCommand,
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
@@ -67,14 +68,29 @@ export class S3StorageService implements OnModuleInit {
 
   async ensureLocalMinioBucket(): Promise<void> {
     const exists = await this.checkBucketReady();
-    if (exists) return;
+    if (!exists) {
+      try {
+        await this.internalClient.send(new CreateBucketCommand({ Bucket: this.bucket }));
+        this.logger.log(`Created private MinIO bucket "${this.bucket}"`);
+      } catch (err) {
+        this.logger.warn(
+          { err: err instanceof Error ? err.message : 'MinIO init deferred' },
+          `Could not auto-create local MinIO bucket "${this.bucket}" at startup`,
+        );
+        return;
+      }
+    }
     try {
-      await this.internalClient.send(new CreateBucketCommand({ Bucket: this.bucket }));
-      this.logger.log(`Created private MinIO bucket "${this.bucket}"`);
+      await this.internalClient.send(
+        new PutBucketVersioningCommand({
+          Bucket: this.bucket,
+          VersioningConfiguration: { Status: 'Enabled' },
+        }),
+      );
     } catch (err) {
       this.logger.warn(
-        { err: err instanceof Error ? err.message : 'MinIO init deferred' },
-        `Could not auto-create local MinIO bucket "${this.bucket}" at startup`,
+        { err: err instanceof Error ? err.message : 'Bucket versioning deferred' },
+        `Could not enable versioning on local MinIO bucket "${this.bucket}"`,
       );
     }
   }
@@ -139,14 +155,46 @@ export class S3StorageService implements OnModuleInit {
     }
   }
 
+  async getObjectWithVersion(key: string): Promise<{
+    buffer: Buffer;
+    contentLength: number;
+    contentType?: string;
+    versionId?: string;
+  } | null> {
+    try {
+      const res = await this.internalClient.send(
+        new GetObjectCommand({ Bucket: this.bucket, Key: key }),
+      );
+      if (!res.Body) return null;
+      const bytes = await res.Body.transformToByteArray();
+      return {
+        buffer: Buffer.from(bytes),
+        contentLength: Number(res.ContentLength ?? bytes.byteLength),
+        contentType: res.ContentType,
+        versionId: res.VersionId,
+      };
+    } catch {
+      return null;
+    }
+  }
+
   async copyToCleanZone(
     sourceKey: string,
     destinationKey: string,
+    sourceVersionId?: string | null,
   ): Promise<{ versionId?: string }> {
+    const encodedPath = sourceKey
+      .split('/')
+      .map((seg) => encodeURIComponent(seg))
+      .join('/');
+    const copySource = sourceVersionId
+      ? `${this.bucket}/${encodedPath}?versionId=${encodeURIComponent(sourceVersionId)}`
+      : `${this.bucket}/${encodedPath}`;
+
     const res = await this.internalClient.send(
       new CopyObjectCommand({
         Bucket: this.bucket,
-        CopySource: `${this.bucket}/${encodeURIComponent(sourceKey)}`,
+        CopySource: copySource,
         Key: destinationKey,
       }),
     );

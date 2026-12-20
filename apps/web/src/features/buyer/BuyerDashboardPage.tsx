@@ -244,10 +244,8 @@ export function BuyerDashboardPage({ tableOnly = false }: { tableOnly?: boolean 
         </div>
 
         {isError ? (
-          <InlineAlert tone="warning" title="Tender workflows unavailable on Phase 5 backend">
-            {error instanceof Error
-              ? error.message
-              : 'Tender listing endpoints will be delivered in Phase 6.'}
+          <InlineAlert tone="error" title="Unable to load tender workspace">
+            {error instanceof Error ? error.message : 'Unable to fetch organization tenders.'}
           </InlineAlert>
         ) : null}
 
@@ -340,10 +338,8 @@ export function BuyerDashboardPage({ tableOnly = false }: { tableOnly?: boolean 
         </div>
 
         {isError ? (
-          <InlineAlert tone="warning" title="Tender workflows unavailable on Phase 5 backend">
-            {error instanceof Error
-              ? error.message
-              : 'Tender listing endpoints will be delivered in Phase 6.'}
+          <InlineAlert tone="error" title="Unable to load tender workspace">
+            {error instanceof Error ? error.message : 'Unable to fetch organization tenders.'}
           </InlineAlert>
         ) : null}
 

@@ -29,3 +29,10 @@ export const CurrentUser = createParamDecorator(
     return req.principal;
   },
 );
+
+export const OptionalUser = createParamDecorator(
+  (_data: unknown, ctx: ExecutionContext): AuthenticatedPrincipal | undefined => {
+    const req = ctx.switchToHttp().getRequest<RequestWithPrincipal>();
+    return req.principal;
+  },
+);

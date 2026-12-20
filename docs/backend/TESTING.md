@@ -1,29 +1,17 @@
-# Phase 5 Testing & Security Verification Guide
+# Phase 5 & 6 Testing & Security Verification Guide
 
 ## 1. Backend Verification (`apps/api`)
 
-All backend Jest suites run sequentially (`--runInBand`) under [jest.config.cjs](../../apps/api/jest.config.cjs). Integration and E2E suites target `tenderly_test` (never `tenderly` or production schemas) and require PostgreSQL, MinIO, and Mailpit running (e.g. via `docker compose up -d postgres minio mailpit`).
+All backend Jest suites run sequentially (`--runInBand`) under [jest.config.cjs](../../apps/api/jest.config.cjs). Integration and E2E suites target `tenderly_test` and require PostgreSQL, MinIO, and Mailpit running cleanly.
 
-### Suites Implemented
+### Suites Implemented (6 Suites, 24 Tests Total)
 
-1. **Unit Tests (`test/unit/security.unit.spec.ts`, 7 tests):**
-   - Environment validation (`validateEnv()`): rejects short secrets, `COOKIE_SECURE=false` in production, and `ALLOW_DEV_SEED=true` in production.
-   - Crypto utilities: AES-256-GCM round-trip encryption/decryption and RFC 6238 TOTP code generation/verification.
-   - `AuditService`: verifies append-only API surface (no `update`/`delete`) and automatic redaction of credentials and financial secrets.
-   - Guards & exception normalization: `RolesGuard`, `CsrfGuard`, `PlatformAdminBlindnessGuard`, and `AllExceptionsFilter` stack-trace suppression.
-2. **PostgreSQL Integration Tests (`test/integration/database.integration.spec.ts`, 5 tests):**
-   - Unique email and partial unique `uq_active_role_per_membership`.
-   - Partial unique `uq_active_proposal_per_vendor`, `uq_active_award_per_tender`, and static `CHECK` constraints (`chk_tenders_deadline_order`, `chk_tender_versions_weight_range`).
-   - Immutability trigger `trg_audit_events_immutable` blocking `UPDATE` and `DELETE` on `audit_events`.
-   - Transactional Outbox rollback atomicity and PostgreSQL `FOR UPDATE SKIP LOCKED` worker claiming + lease recovery / backoff.
-   - Authoritative post-lock `clock_timestamp()` check via `TransactionService.lockTenderAndCheckDeadline`.
-3. **API E2E Security & Workflow Tests (`test/e2e/api.e2e.spec.ts`, 6 tests):**
-   - Health probes (`/health/live`, `/health/ready` verifying Postgres + MinIO), login, invalid credentials anti-enumeration (`401`), session listing/revocation, logout, and Swagger OpenAPI spec serving.
-   - Platform Admin Blindness across vendor profiles, document uploads, and aggregate AI telemetry (`403 PLATFORM_ADMIN_BLINDNESS` + `PLATFORM_ADMIN_BLINDNESS_BLOCKED` audit entry) plus cross-tenant `404` anti-enumeration.
-   - Refresh token rotation, active organization switching with `X-CSRF-Token`, reuse detection revoking compromised sessions (`401 TOKEN_REUSE_DETECTED`), and cross-orgType role validation (`422 INVALID_ROLE_FOR_ORG_TYPE`).
-   - TOTP MFA enrollment, verification enforcement at login (`401 MFA_REQUIRED`), and disablement.
-   - Password reset request dispatch to Mailpit SMTP + reset confirmation revoking active sessions.
-   - Real MinIO presigned PUT -> staging `confirm` (`SCANNING` + outbox) -> `403 FILE_NOT_AVAILABLE` enforcement prior to scan completion.
+1. **`test/unit/security.unit.spec.ts` (7 tests):** Env validation, AES-256-GCM + TOTP crypto, `AuditService` redaction/immutability, `RolesGuard`, `CsrfGuard`, `PlatformAdminBlindnessGuard`, and `AllExceptionsFilter`.
+2. **`test/unit/phase6-scanner.unit.spec.ts` (3 tests):** `MalwareScannerService` magic-byte checks, ZIP Central Directory entry verification for `.docx`/`.xlsx`, spoofed/forged buffer rejection, EICAR/PE/PDF-JS/VBA-macro quarantine.
+3. **`test/integration/database.integration.spec.ts` (5 tests):** Partial unique indexes, static `CHECK` constraints, `trg_audit_events_immutable`, transactional outbox rollback & `FOR UPDATE SKIP LOCKED` lease fencing, and post-lock `clock_timestamp()`.
+4. **`test/integration/phase6-tender-lifecycle.integration.spec.ts` (2 tests):** Immutable published `TenderVersion v1` & `v2`, 72-hour substantive amendment rule enforcement (`422` vs extension), outbox notification deduplication, and concurrent amendment optimistic-version conflict (`409 STALE_TENDER_VERSION`).
+5. **`test/e2e/api.e2e.spec.ts` (6 tests):** Health probes, auth/sessions/refresh reuse detection, Platform Admin Blindness, cross-tenant `404`, TOTP MFA, Mailpit password reset, and rate limiting.
+6. **`test/e2e/phase6-tenders-docs.e2e.spec.ts` (1 comprehensive scenario test):** Clean MinIO staging -> outbox scan -> `clean/` version pinning, reused presigned `PUT` tamper immunity, EICAR quarantine (`403` download / `409` retry), draft vs public visibility (`404` unauthenticated / `403` Platform Admin / `0` drafts for unassigned Evaluator), invalid weight/whitespace cancellation `422`, publication, anonymized `Vendor Query #1` Q&A, buyer answer, cross-tenant denial, and tender cancellation.
 
 ### Latest Verified Backend Run
 
@@ -35,13 +23,19 @@ npm run format:check && npm run typecheck && npm run lint && npm run prisma:vali
 ```
 
 - `format:check`, `typecheck`, `lint`, `prisma:validate`, `build`: passed (`exit 0`).
-- `test:all`: **3 suites passed, 18 tests passed**.
+- `test:all`: **6 suites passed, 24 tests passed**.
 
 ## 2. Frontend Integration & Live Docker E2E (`apps/web`)
 
 1. **Vitest + React Testing Library (`npm test`):**
-   - **4 files, 27 tests passed**, including [httpApiIntegration.test.tsx](../../apps/web/tests/integration/httpApiIntegration.test.tsx) (`credentials: 'include'`, `X-CSRF-Token`, explicit `401`/`403`/`NETWORK_FAILURE`/`501 PHASE_NOT_IMPLEMENTED` propagation without mock fallback, session restoration, and cache cleanup).
+   - **4 files, 27 tests passed**, including updated [httpApiIntegration.test.tsx](../../apps/web/tests/integration/httpApiIntegration.test.tsx) (verifies real `GET /tenders?...` HTTP request plus explicit `501` boundary on Phase 7 `submitProposal` / Phase 8 `requestAiJob`).
 2. **Playwright Mock Regression (`npm run test:e2e`):**
-   - **7 passed** (across `procurement.spec.ts`, preserving Phase 4 WCAG 2.2 AA & workflow coverage); `live-backend.spec.ts` skips automatically unless `PLAYWRIGHT_LIVE_URL` is set.
+   - **7 passed** (`procurement.spec.ts` across WCAG 2.2 AA & mocked workflows; 2 live-stack tests skipped when `PLAYWRIGHT_LIVE_URL` is unset).
 3. **Playwright Live Docker Stack (`tests/e2e/live-backend.spec.ts`):**
-   - Executed against `PLAYWRIGHT_LIVE_URL=http://127.0.0.1:8081` (`nginx` + NestJS API + PostgreSQL 16 + MinIO + Mailpit): **1 passed** (Platform Admin login & org queue, page reload HttpOnly session restoration via `/auth/me`, clean sign out, Procurement Officer sign in + CSRF org switch persisted across reload, and Vendor upload directly into MinIO via presigned PUT -> backend `confirm` -> `SCANNING`).
+   - Executed against `PLAYWRIGHT_LIVE_URL=http://127.0.0.1:8081`: **2 / 2 passed**:
+     - Auth, reload session restore, CSRF org switch, and scoped Vendor MinIO vault upload -> `Available`.
+     - Full Phase 6 E2E journey: Buyer Officer draft creation -> MinIO upload & scan to `Available` -> publish `v1` -> anonymous public catalog discovery & document tab -> Vendor clarification query (`Vendor Query #1`) -> Buyer official answer -> `72h` amendment `v2` -> verified public tender detail with zero vendor PII leak.
+
+## 3. Skipped / Environment-Scoped Checks
+
+- Live `clamd` daemon scan (`docker compose --profile scanner`) was skipped in default macOS test runs because `clamav/clamav:stable` downloads ~400 MB `.cvd` definitions on boot; `SCANNER_MODE=dev_signature` magic-byte/ZIP-CD/EICAR verification ran end-to-end across unit, API E2E, and live Playwright suites, and the `clamd` TCP `zINSTREAM` path is ready behind `SCANNER_MODE=clamav`.

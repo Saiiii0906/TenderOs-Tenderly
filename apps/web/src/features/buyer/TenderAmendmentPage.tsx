@@ -41,8 +41,9 @@ function TenderAmendmentForm({ tender }: { tender: Tender }) {
   const [ruleCheck] = useState(() =>
     computeMinAmendmentDeadlineUtc(tender.submissionDeadlineUtc, new Date().toISOString(), 72),
   );
+  // Add a 2-minute buffer above minimum 72h threshold so typing time never falls behind server clock_timestamp()
   const suggestedSubmission = ruleCheck.withinWindow
-    ? ruleCheck.minNewDeadlineIso
+    ? new Date(new Date(ruleCheck.minNewDeadlineIso).getTime() + 120_000).toISOString()
     : tender.submissionDeadlineUtc;
   const suggestedOpening = new Date(
     Math.max(
