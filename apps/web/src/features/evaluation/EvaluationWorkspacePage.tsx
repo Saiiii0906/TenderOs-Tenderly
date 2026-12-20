@@ -9,6 +9,7 @@ import { formatCurrencyDecimal, formatDecimalScore } from '../../utilities/forma
 import { PageTransition } from '../../components/motion/MotionPrimitives';
 import { Button, RadioGroup, Select, StatusBadge, TextInput, Textarea } from '../../components/ui';
 import { Tabs } from '../../components/navigation';
+import { DocumentList } from '../../components/data-display';
 import { InlineAlert } from '../../components/feedback';
 import { AiJobPanel } from '../ai/AiJobPanel';
 
@@ -26,6 +27,7 @@ export function EvaluationWorkspacePage() {
   const [qualDecisions, setQualDecisions] = useState<
     Record<string, { status: 'TECH_QUALIFIED' | 'TECH_DISQUALIFIED'; rationale: string }>
   >({});
+  const [selectedEvaluatorMembershipId, setSelectedEvaluatorMembershipId] = useState<string>('');
 
   const { data: tender } = useQuery({
     queryKey: ['eval-tender', tenderId],
@@ -44,10 +46,48 @@ export function EvaluationWorkspacePage() {
     enabled: Boolean(tenderId && activeMembership),
   });
 
+  const { data: orgMemberships = [] } = useQuery({
+    queryKey: ['org-evaluators', activeMembership?.organizationId],
+    queryFn: () => apiClient.listMemberships(activeMembership!.organizationId),
+    enabled: Boolean(activeMembership && activeRole === 'PROCUREMENT_OFFICER'),
+  });
+
   const { data: aiJobs = [] } = useQuery({
     queryKey: ['tender-ai-jobs', tenderId, activeMembership?.id],
-    queryFn: () => apiClient.listAiJobsForTender(tenderId),
+    queryFn: async () => {
+      try {
+        return await apiClient.listAiJobsForTender(tenderId);
+      } catch (err) {
+        if ((err as { statusCode?: number })?.statusCode === 501) return [];
+        throw err;
+      }
+    },
+    retry: false,
     enabled: Boolean(tenderId && activeMembership),
+  });
+
+  const openEnvelopeMutation = useMutation({
+    mutationFn: () =>
+      tender?.envelopeMode === 'SINGLE'
+        ? apiClient.openCombinedEnvelope(tenderId)
+        : apiClient.openTechnicalEnvelope(tenderId),
+    onSuccess: () => {
+      notify('Sealed proposals formally opened for evaluation.', 'success');
+      void queryClient.invalidateQueries({ queryKey: ['evaluation', tenderId] });
+      void queryClient.invalidateQueries({ queryKey: ['eval-tender', tenderId] });
+    },
+    onError: (err) => notify(err instanceof Error ? err.message : 'Opening blocked', 'error'),
+  });
+
+  const assignEvaluatorMutation = useMutation({
+    mutationFn: (membershipId: string) => apiClient.assignEvaluator(tenderId, membershipId),
+    onSuccess: () => {
+      notify('Evaluator assigned cleanly.', 'success');
+      setSelectedEvaluatorMembershipId('');
+      void queryClient.invalidateQueries({ queryKey: ['evaluation', tenderId] });
+    },
+    onError: (err) =>
+      notify(err instanceof Error ? err.message : 'Evaluator assignment failed', 'error'),
   });
 
   const coiMutation = useMutation({
@@ -69,18 +109,33 @@ export function EvaluationWorkspacePage() {
     onError: (err) => notify(err instanceof Error ? err.message : 'COI submission failed', 'error'),
   });
 
+  const getSavedScoreEntry = (proposalId: string, criterionId: string) => {
+    const key = `${proposalId}:${criterionId}`;
+    if (scoreInputs[key]) return scoreInputs[key];
+    const saved = evaluation?.scores.find(
+      (s) =>
+        s.proposalId === proposalId &&
+        s.criterionId === criterionId &&
+        (!myAssignment || s.evaluatorAssignmentId === myAssignment.id),
+    );
+    return saved
+      ? { score: saved.scoreValue, comment: saved.comment }
+      : { score: '88.00', comment: 'Verified against submitted documentation.' };
+  };
+
   const submitScoresMutation = useMutation({
     mutationFn: ({ proposalId, submit }: { proposalId: string; submit: boolean }) => {
       const criteria = tender?.versions[0]?.criteria ?? [];
       return apiClient.submitScores(tenderId, proposalId, {
         submit,
-        scores: criteria.map((c) => ({
-          criterionId: c.id,
-          scoreValue: scoreInputs[`${proposalId}:${c.id}`]?.score ?? '85.00',
-          comment:
-            scoreInputs[`${proposalId}:${c.id}`]?.comment ??
-            'Verified against Cover 1 documentation.',
-        })),
+        scores: criteria.map((c) => {
+          const entry = getSavedScoreEntry(proposalId, c.id);
+          return {
+            criterionId: c.id,
+            scoreValue: entry.score,
+            comment: entry.comment,
+          };
+        }),
       });
     },
     onSuccess: (_res, vars) => {
@@ -131,6 +186,22 @@ export function EvaluationWorkspacePage() {
     onError: (err) => notify(err instanceof Error ? err.message : 'AI request blocked', 'error'),
   });
 
+  const myAssignment = evaluation?.assignments.find((a) => a.membershipId === activeMembership?.id);
+  const isEvaluator = activeRole === 'EVALUATOR';
+  const coiCleared = !isEvaluator || myAssignment?.status === 'COI_CLEARED';
+  const proposals = evaluation?.results ?? [];
+  const activeProposal =
+    proposals.find((p) => p.proposalId === selectedProposalId) ?? proposals[0] ?? null;
+  const activeProposalFileIds = [
+    ...(activeProposal?.cover1FileIds ?? []),
+    ...(activeProposal?.cover2FileIds ?? []),
+  ];
+  const { data: openedProposalFiles = [] } = useQuery({
+    queryKey: ['eval-proposal-files', tenderId, activeProposal?.proposalId, activeProposalFileIds],
+    queryFn: () => apiClient.listDocumentsByIds(activeProposalFileIds),
+    enabled: Boolean(evaluation) && activeProposalFileIds.length > 0 && coiCleared,
+  });
+
   if (isLoading || !tender) return null;
 
   if (isError || !evaluation) {
@@ -141,9 +212,6 @@ export function EvaluationWorkspacePage() {
     );
   }
 
-  const myAssignment = evaluation.assignments.find((a) => a.membershipId === activeMembership?.id);
-  const isEvaluator = activeRole === 'EVALUATOR';
-  const coiCleared = !isEvaluator || myAssignment?.status === 'COI_CLEARED';
   const isRecused = isEvaluator && myAssignment?.status === 'RECUSED';
   const isSingleMode = tender.envelopeMode === 'SINGLE';
   const financialUnlocked = isSingleMode ? evaluation.combinedOpened : evaluation.cover2Opened;
@@ -213,9 +281,26 @@ export function EvaluationWorkspacePage() {
   }
 
   const criteria = tender.versions[0]?.criteria ?? [];
-  const proposals = evaluation.results;
-  const activeProposal =
-    proposals.find((p) => p.proposalId === selectedProposalId) ?? proposals[0] ?? null;
+
+  const handleDownloadEvalFile = async (fileId: string) => {
+    try {
+      const { downloadUrl } = await apiClient.requestDownloadUrl(fileId);
+      if (downloadUrl.startsWith('mock://')) {
+        notify(`Mock verified download link authorized: ${downloadUrl}`, 'info');
+        return;
+      }
+      window.open(downloadUrl, '_blank', 'noopener,noreferrer');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Download blocked', 'error');
+    }
+  };
+
+  const unassignedEvaluators = orgMemberships.filter(
+    (m) =>
+      m.role === 'EVALUATOR' &&
+      m.status === 'ACTIVE' &&
+      !evaluation.assignments.some((a) => a.membershipId === m.id),
+  );
 
   const aiGate = canTriggerAiProposalComparison({
     tenderStatus: tender.status,
@@ -255,6 +340,60 @@ export function EvaluationWorkspacePage() {
             evaluation completes, Technical Qualification is locked, and an Officer triggers
             Financial Opening.
           </InlineAlert>
+        ) : null}
+
+        {activeRole === 'PROCUREMENT_OFFICER' ? (
+          <div className="card card-padded stack-sm">
+            <div className="row-wrap" style={{ justifyContent: 'space-between' }}>
+              <div>
+                <h2 style={{ fontSize: '0.95rem', fontWeight: 600 }}>
+                  Evaluation Committee & Opening Gates
+                </h2>
+                <div style={{ fontSize: '0.8125rem', color: 'var(--color-text-secondary)' }}>
+                  Assigned Evaluators:{' '}
+                  {evaluation.assignments.length === 0
+                    ? 'None assigned yet'
+                    : evaluation.assignments
+                        .map((a) => `${a.evaluatorName} (${a.status})`)
+                        .join(', ')}
+                </div>
+              </div>
+              {tender.status === 'SUBMISSION_CLOSED' ? (
+                <Button
+                  loading={openEnvelopeMutation.isPending}
+                  onClick={() => openEnvelopeMutation.mutate()}
+                >
+                  {isSingleMode ? 'Open Combined Envelopes' : 'Open Cover 1 Technical Envelopes'}
+                </Button>
+              ) : null}
+            </div>
+            {unassignedEvaluators.length > 0 ? (
+              <div className="row-wrap" style={{ alignItems: 'flex-end' }}>
+                <div style={{ minWidth: 260 }}>
+                  <Select
+                    label="Assign Organization Evaluator"
+                    value={selectedEvaluatorMembershipId || unassignedEvaluators[0]?.id || ''}
+                    onChange={(e) => setSelectedEvaluatorMembershipId(e.target.value)}
+                    options={unassignedEvaluators.map((m) => ({
+                      value: m.id,
+                      label: `${m.userFullName} (${m.userEmail})`,
+                    }))}
+                  />
+                </div>
+                <Button
+                  variant="secondary"
+                  loading={assignEvaluatorMutation.isPending}
+                  onClick={() =>
+                    assignEvaluatorMutation.mutate(
+                      selectedEvaluatorMembershipId || unassignedEvaluators[0]!.id,
+                    )
+                  }
+                >
+                  Assign Evaluator
+                </Button>
+              </div>
+            ) : null}
+          </div>
         ) : null}
 
         <Tabs
@@ -317,9 +456,20 @@ export function EvaluationWorkspacePage() {
               <h2 style={{ fontSize: '1rem', fontWeight: 600 }}>
                 Rubric Scoring — {activeProposal.vendorName ?? activeProposal.vendorRef}
               </h2>
+              {openedProposalFiles.length > 0 ? (
+                <div className="stack-sm">
+                  <div style={{ fontSize: '0.8125rem', fontWeight: 600 }}>
+                    Authorized Opened Envelope Documents
+                  </div>
+                  <DocumentList
+                    files={openedProposalFiles}
+                    onDownload={(f) => void handleDownloadEvalFile(f.id)}
+                  />
+                </div>
+              ) : null}
               {criteria.map((c) => {
                 const key = `${activeProposal.proposalId}:${c.id}`;
-                const val = scoreInputs[key] ?? { score: '88.00', comment: '' };
+                const val = getSavedScoreEntry(activeProposal.proposalId, c.id);
                 return (
                   <div
                     key={c.id}

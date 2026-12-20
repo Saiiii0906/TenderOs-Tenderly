@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Lock, ShieldCheck } from 'lucide-react';
+import { ApiClientError } from '../../services/api/httpApiClient';
 import { apiClient } from '../../services/apiClient';
 import { useAuth } from '../../app/AuthContext';
 import {
@@ -264,15 +265,22 @@ function VendorProposalEditor({
 
   const submitMutation = useMutation({
     mutationFn: async () => {
-      await apiClient.updateProposalDraft(tenderId, proposal.id, {
-        acknowledgedTenderVersion: acknowledgedVersion,
-        cover1FileIds,
-        cover2FileIds,
-        technicalNarrative: narrative,
-        financialTotal,
-        currency: tender.currency,
-        lockVersion: proposal.lockVersion,
-      });
+      try {
+        await apiClient.updateProposalDraft(tenderId, proposal.id, {
+          acknowledgedTenderVersion: acknowledgedVersion,
+          cover1FileIds,
+          cover2FileIds,
+          technicalNarrative: narrative,
+          financialTotal,
+          currency: tender.currency,
+          lockVersion: proposal.lockVersion,
+        });
+      } catch (err) {
+        // If a prior submit committed on the server before response delivery, allow idempotent submit replay
+        if (!(err instanceof ApiClientError && err.errorCode === 'PROPOSAL_IMMUTABLE')) {
+          throw err;
+        }
+      }
       return apiClient.submitProposal(tenderId, proposal.id, {
         acknowledgedTenderVersion: acknowledgedVersion,
         idempotencyKey,
@@ -286,6 +294,7 @@ function VendorProposalEditor({
     },
     onError: (err) => {
       setSubmitConfirmOpen(false);
+      void queryClient.invalidateQueries({ queryKey: ['my-proposal', tenderId] });
       notify(err instanceof Error ? err.message : 'Submission failed', 'error');
     },
   });
@@ -309,16 +318,54 @@ function VendorProposalEditor({
       notify(check.error ?? 'Invalid file', 'error');
       return;
     }
-    const pending = await apiClient.requestUpload({
-      originalFilename: file.name,
-      declaredMime: file.type || 'application/pdf',
-      byteSize: file.size,
-      visibilityScope: envelope === 'COVER_1' ? 'PROPOSAL_COVER_1' : 'PROPOSAL_COVER_2',
-    });
-    await apiClient.confirmUpload(pending.id);
-    if (envelope === 'COVER_1') setCover1FileIds((prev) => [...prev, pending.id]);
-    else setCover2FileIds((prev) => [...prev, pending.id]);
-    notify(`Uploaded "${file.name}" for scan.`, 'info');
+    try {
+      const effectiveMime = file.type || 'application/pdf';
+      const pending = await apiClient.requestUpload({
+        originalFilename: file.name,
+        declaredMime: effectiveMime,
+        byteSize: file.size,
+        visibilityScope: envelope === 'COVER_1' ? 'PROPOSAL_COVER_1' : 'PROPOSAL_COVER_2',
+      });
+      if (pending.presignedPutUrl && !pending.presignedPutUrl.startsWith('mock://')) {
+        const putRes = await fetch(pending.presignedPutUrl, {
+          method: 'PUT',
+          headers: { 'Content-Type': effectiveMime },
+          body: file,
+        });
+        if (!putRes.ok) {
+          throw new Error(`Storage PUT failed (${putRes.status})`);
+        }
+      }
+      await apiClient.confirmUpload(pending.id);
+      if (envelope === 'COVER_1') setCover1FileIds((prev) => [...prev, pending.id]);
+      else setCover2FileIds((prev) => [...prev, pending.id]);
+      notify(`Uploaded "${file.name}" for scan.`, 'info');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Upload failed', 'error');
+    }
+  };
+
+  const handleDownloadFile = async (fileId: string) => {
+    try {
+      const { downloadUrl } = await apiClient.requestDownloadUrl(fileId);
+      if (downloadUrl.startsWith('mock://')) {
+        notify(`Mock verified download link authorized: ${downloadUrl}`, 'info');
+        return;
+      }
+      window.open(downloadUrl, '_blank', 'noopener,noreferrer');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Download blocked', 'error');
+    }
+  };
+
+  const handleRetryScan = async (fileId: string) => {
+    try {
+      await apiClient.retryDocumentScan?.(fileId);
+      notify('Malware scan re-queued.', 'info');
+      void queryClient.invalidateQueries({ queryKey: ['proposal-files'] });
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Retry scan failed', 'error');
+    }
   };
 
   const countdown = formatCountdown(tender.submissionDeadlineUtc);
@@ -497,6 +544,8 @@ function VendorProposalEditor({
 
               <DocumentList
                 files={cover1Files}
+                onDownload={(f) => void handleDownloadFile(f.id)}
+                onRetry={(f) => void handleRetryScan(f.id)}
                 onRemove={
                   proposal.status === 'DRAFT' && !isClosed
                     ? (f) => setCover1FileIds((prev) => prev.filter((id) => id !== f.id))
@@ -546,6 +595,8 @@ function VendorProposalEditor({
                 ) : null}
                 <DocumentList
                   files={cover2Files}
+                  onDownload={(f) => void handleDownloadFile(f.id)}
+                  onRetry={(f) => void handleRetryScan(f.id)}
                   onRemove={
                     proposal.status === 'DRAFT' && !isClosed
                       ? (f) => setCover2FileIds((prev) => prev.filter((id) => id !== f.id))

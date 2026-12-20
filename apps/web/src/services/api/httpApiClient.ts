@@ -1,12 +1,17 @@
 import type {
   ApiErrorPayload,
   AuditEvent,
+  Award,
+  Evaluation,
   Membership,
   Notification,
   Organization,
   PaginatedResponse,
+  Proposal,
   SessionRecord,
   StoredFile,
+  SubmissionReceipt,
+  Tender,
   VendorProfile,
 } from '../../types/domain';
 import type { AuthContextPayload, TenderQueryParams, TenderlyApiClient } from './tenderlyApi';
@@ -338,39 +343,141 @@ export function createHttpApiClient(baseUrl = '/api/v1'): TenderlyApiClient {
       );
     },
 
-    // Explicit Phase 7–8 deferred boundaries (no silent mock fallback)
-    getMyProposal: () => Promise.reject(notImplementedPhaseError('Proposal retrieval', 'Phase 7')),
-    listVendorProposals: () =>
-      Promise.reject(notImplementedPhaseError('Vendor proposals', 'Phase 7')),
-    createProposalDraft: () =>
-      Promise.reject(notImplementedPhaseError('Proposal creation', 'Phase 7')),
-    updateProposalDraft: () =>
-      Promise.reject(notImplementedPhaseError('Proposal draft save', 'Phase 7')),
-    submitProposal: () =>
-      Promise.reject(notImplementedPhaseError('Proposal submission', 'Phase 7')),
-    withdrawProposal: () =>
-      Promise.reject(notImplementedPhaseError('Proposal withdrawal', 'Phase 7')),
-    getSubmissionReceipt: () =>
-      Promise.reject(notImplementedPhaseError('Submission receipts', 'Phase 7')),
-    openCombinedEnvelope: () =>
-      Promise.reject(notImplementedPhaseError('Envelope opening', 'Phase 7')),
-    openTechnicalEnvelope: () =>
-      Promise.reject(notImplementedPhaseError('Technical opening', 'Phase 7')),
-    qualifyTechnicalProposals: () =>
-      Promise.reject(notImplementedPhaseError('Technical qualification', 'Phase 7')),
-    openFinancialEnvelope: () =>
-      Promise.reject(notImplementedPhaseError('Financial opening', 'Phase 7')),
-    getEvaluation: () => Promise.reject(notImplementedPhaseError('Evaluations', 'Phase 7')),
-    assignEvaluator: () =>
-      Promise.reject(notImplementedPhaseError('Evaluator assignment', 'Phase 7')),
-    declareCoi: () => Promise.reject(notImplementedPhaseError('COI declaration', 'Phase 7')),
-    submitScores: () => Promise.reject(notImplementedPhaseError('Score submission', 'Phase 7')),
-    getAward: () => Promise.reject(notImplementedPhaseError('Award lookup', 'Phase 7')),
-    recommendAward: () =>
-      Promise.reject(notImplementedPhaseError('Award recommendation', 'Phase 7')),
-    approveAward: () => Promise.reject(notImplementedPhaseError('Award approval', 'Phase 7')),
-    publishAward: () => Promise.reject(notImplementedPhaseError('Award publication', 'Phase 7')),
-    revokeAward: () => Promise.reject(notImplementedPhaseError('Award revocation', 'Phase 7')),
+    // Phase 7: Proposals, Sealed Bidding, Evaluation & Awards
+    getMyProposal(tenderId) {
+      return request<Proposal | null>(`/tenders/${encodeURIComponent(tenderId)}/proposals/mine`);
+    },
+    listVendorProposals() {
+      return request<Array<{ tender: Tender; proposal: Proposal }>>('/proposals/mine');
+    },
+    createProposalDraft(tenderId, acknowledgedTenderVersion) {
+      return request<Proposal>(`/tenders/${encodeURIComponent(tenderId)}/proposals`, {
+        method: 'POST',
+        body: JSON.stringify({ acknowledgedTenderVersion }),
+      });
+    },
+    updateProposalDraft(tenderId, proposalId, input) {
+      return request<Proposal>(
+        `/tenders/${encodeURIComponent(tenderId)}/proposals/${encodeURIComponent(proposalId)}`,
+        {
+          method: 'PUT',
+          body: JSON.stringify(input),
+        },
+      );
+    },
+    submitProposal(tenderId, proposalId, input) {
+      return request<{ proposal: Proposal; receipt: SubmissionReceipt }>(
+        `/tenders/${encodeURIComponent(tenderId)}/proposals/${encodeURIComponent(proposalId)}/submit`,
+        {
+          method: 'POST',
+          headers: { 'Idempotency-Key': input.idempotencyKey },
+          body: JSON.stringify(input),
+        },
+      );
+    },
+    withdrawProposal(tenderId, proposalId, reason) {
+      return request<Proposal>(
+        `/tenders/${encodeURIComponent(tenderId)}/proposals/${encodeURIComponent(proposalId)}/withdraw`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ reason }),
+        },
+      );
+    },
+    getSubmissionReceipt(tenderId, proposalId) {
+      return request<SubmissionReceipt>(
+        `/tenders/${encodeURIComponent(tenderId)}/proposals/${encodeURIComponent(proposalId)}/receipt`,
+      );
+    },
+    openCombinedEnvelope(tenderId) {
+      return request<Evaluation>(
+        `/tenders/${encodeURIComponent(tenderId)}/envelopes/open-combined`,
+        { method: 'POST', body: '{}' },
+      );
+    },
+    openTechnicalEnvelope(tenderId) {
+      return request<Evaluation>(
+        `/tenders/${encodeURIComponent(tenderId)}/envelopes/open-technical`,
+        { method: 'POST', body: '{}' },
+      );
+    },
+    qualifyTechnicalProposals(tenderId, decisions) {
+      return request<Evaluation>(
+        `/tenders/${encodeURIComponent(tenderId)}/envelopes/qualify-technical`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ decisions }),
+        },
+      );
+    },
+    openFinancialEnvelope(tenderId) {
+      return request<Evaluation>(
+        `/tenders/${encodeURIComponent(tenderId)}/envelopes/open-financial`,
+        { method: 'POST', body: '{}' },
+      );
+    },
+    getEvaluation(tenderId) {
+      return request<Evaluation>(`/tenders/${encodeURIComponent(tenderId)}/evaluation`);
+    },
+    assignEvaluator(tenderId, membershipId) {
+      return request<Evaluation>(`/tenders/${encodeURIComponent(tenderId)}/evaluators`, {
+        method: 'POST',
+        body: JSON.stringify({ membershipId }),
+      });
+    },
+    declareCoi(tenderId, input) {
+      return request<Evaluation>(`/tenders/${encodeURIComponent(tenderId)}/coi-declaration`, {
+        method: 'POST',
+        body: JSON.stringify(input),
+      });
+    },
+    submitScores(tenderId, proposalId, input) {
+      return request<Evaluation>(
+        `/tenders/${encodeURIComponent(tenderId)}/proposals/${encodeURIComponent(proposalId)}/scores`,
+        {
+          method: 'PUT',
+          body: JSON.stringify(input),
+        },
+      );
+    },
+    getAward(tenderId) {
+      return request<Award | null>(`/tenders/${encodeURIComponent(tenderId)}/award`);
+    },
+    recommendAward(tenderId, input) {
+      return request<Award>(`/tenders/${encodeURIComponent(tenderId)}/awards`, {
+        method: 'POST',
+        body: JSON.stringify(input),
+      });
+    },
+    approveAward(tenderId, awardId, decision, remarks) {
+      return request<Award>(
+        `/tenders/${encodeURIComponent(tenderId)}/awards/${encodeURIComponent(awardId)}/approve`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ decision, remarks }),
+        },
+      );
+    },
+    publishAward(tenderId, awardId, publicSummary) {
+      return request<Award>(
+        `/tenders/${encodeURIComponent(tenderId)}/awards/${encodeURIComponent(awardId)}/publish`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ publicSummary }),
+        },
+      );
+    },
+    revokeAward(tenderId, awardId, reason) {
+      return request<Award>(
+        `/tenders/${encodeURIComponent(tenderId)}/awards/${encodeURIComponent(awardId)}/revoke`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ reason }),
+        },
+      );
+    },
+
+    // Explicit Phase 8 AI deferred boundary (no silent mock fallback)
     listAiJobsForTender: () => Promise.reject(notImplementedPhaseError('AI jobs', 'Phase 8')),
     requestAiJob: () => Promise.reject(notImplementedPhaseError('AI processing', 'Phase 8')),
     getAiJob: () => Promise.reject(notImplementedPhaseError('AI job status', 'Phase 8')),

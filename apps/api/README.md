@@ -1,8 +1,8 @@
-# Tenderly API (`@tenderly/api`) — Phase 5 & 6 Foundation
+# Tenderly API (`@tenderly/api`) — Phases 5–7 Implementation
 
 NestJS 11 (`@nestjs/common` ^11.1.0), TypeScript strict mode, PostgreSQL 16 + Prisma 6 ORM, MinIO/S3 private object storage with staging-to-clean version pinning, and Mailpit SMTP adapter under global prefix `/api/v1`.
 
-> **Boundary Notice:** Phase 6 completes tender authoring/publishing, immutable versions, 72-hour rule amendments, anonymized clarifications Q&A, transactional outbox notifications, and malware-scanned version-pinned S3 storage (`staging/ -> clean/`). Proposal submission, sealed-bid evaluation/awards (Phase 7), and Python/OpenAI workers (Phase 8) return explicit `501 PHASE_NOT_IMPLEMENTED` responses in the HTTP frontend adapter with zero silent mock fallback.
+> **Boundary Notice:** Phases 5–7 implement authentication, multi-tenant RBAC + Platform Admin Blindness, tender lifecycle & 72h rule amendments, clarifications Q&A, malware-scanned version-pinned S3 storage (`staging/ -> clean/`), vendor sealed proposals & idempotent receipts, scheduled deadline closure automation, Cover 1/Cover 2 envelope opening gates, COI-gated evaluations (L1 / QCBS / HIGHEST_TECH), and Single/Dual-Approval awards. Python/OpenAI AI workers (Phase 8) remain cleanly deferred (`501 PHASE_NOT_IMPLEMENTED` in the HTTP frontend adapter).
 
 ## Quick Start (Docker Compose)
 
@@ -40,35 +40,20 @@ npm run start:dev
 | `npm run typecheck` | `tsc -p tsconfig.json --noEmit` |
 | `npm run lint` | ESLint across backend sources, tests, and seed script |
 | `npm run prisma:validate` | Validates `prisma/schema.prisma` |
-| `npm run test:unit` | Runs `test/unit/security.unit.spec.ts` |
-| `npm run test:integration` | Runs `test/integration/database.integration.spec.ts` against `tenderly_test` |
-| `npm run test:e2e` | Runs `test/e2e/api.e2e.spec.ts` against PostgreSQL + MinIO + Mailpit |
+| `npm run test:unit` | Runs `test/unit/*.spec.ts` |
+| `npm run test:integration` | Runs `test/integration/*.spec.ts` against `tenderly_test` |
+| `npm run test:e2e` | Runs `test/e2e/*.spec.ts` against PostgreSQL + MinIO + Mailpit |
 | `npm run test:all` | Runs unit, integration, and E2E Jest suites sequentially |
 | `npm run build` | Builds production bundle into `dist/` |
 
-## Implemented Modules (Phase 5 & Phase 6)
+## Implemented Modules (Phases 5–7)
 
-- `ConfigModule` (`src/config/env.validation.ts` Zod env schema; refuses `NODE_ENV=production` without `COOKIE_SECURE=true` or with `ALLOW_DEV_SEED=true`; configures `SCANNER_MODE`, `CLAMAV_HOST`, `CLAMAV_PORT`, `OUTBOX_WORKER_ENABLED`)
-- `InfrastructureModule` (`PrismaService`, `TransactionService`, `OutboxService`, `S3StorageService`, `MailService`)
-- `AuditModule` (`GET /api/v1/audit-events`, `GET /api/v1/audit-events/summary`, append-only DB trigger enforcement)
-- `AuthModule` (`POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me`, `GET /auth/sessions`, `DELETE /auth/sessions/:sessionId`, `POST /auth/mfa/enroll|verify|disable`, `POST /auth/password-reset/request|confirm`)
-- `UsersModule` (`GET /users/me`, `PATCH /users/me`)
-- `OrganizationsModule` (`POST /organizations`, `GET /organizations`, `GET /organizations/directory/buyers`, `GET /organizations/:orgId`, `PATCH /organizations/:orgId/status`, `PATCH /organizations/:orgId/settings`, membership invite/role/deactivation routes)
-- `VendorsModule` (`GET /vendors/profile`, `PUT /vendors/profile`)
-- `DocumentsModule` (`POST /documents/upload-requests`, `POST /documents/:fileId/confirm`, `POST /documents/:fileId/retry-scan`, `GET /documents`, `GET /documents/:fileId/status`, `POST /documents/:fileId/download-url`, `MalwareScannerService`, `DocumentScanService`)
-- `TendersModule` (`GET /tenders`, `GET /tenders/:tenderId`, `POST /tenders`, `PATCH /tenders/:tenderId`, `POST /tenders/:tenderId/publish`, `POST /tenders/:tenderId/amendments`, `POST /tenders/:tenderId/close-submissions`, `POST /tenders/:tenderId/cancel`)
-- `ClarificationsModule` (`GET /tenders/:tenderId/clarifications`, `POST /tenders/:tenderId/clarifications`, `POST /tenders/:tenderId/clarifications/:questionId/answer`)
-- `OutboxWorkerModule` (`OutboxWorkerService` polling `FOR UPDATE SKIP LOCKED` for `document.scan.requested` and deduplicated tender/clarification notifications)
-- `NotificationsModule` (`GET /notifications`, `PATCH /notifications/:id/read`)
-- `AdminTelemetryModule` (`GET /admin/ai-telemetry` — aggregate `AiJob` operational metrics only; zero `AiResult`/`AiEvidence`)
-- `HealthModule` (`GET /health/live`, `GET /health/ready`)
-
-## Security Pipeline Order (`AppModule`)
-
-1. `RequestIdMiddleware` (`X-Request-Id` generation/propagation)
-2. `ThrottlerGuard` (global 120 req/min; stricter `@Throttle` on login, MFA verify/disable, password reset)
-3. `JwtAuthGuard` (`HS256`, issuer `tenderly-api`, audience `tenderly-web`, live `Session` + `User` + `Membership` check)
-4. `CsrfGuard` (timing-safe double-submit check against `tenderly_csrf` cookie + `X-CSRF-Token` header for mutating cookie requests)
-5. `PlatformAdminBlindnessGuard` (blocks `@DenyPlatformAdmin()` routes with `403 PLATFORM_ADMIN_BLINDNESS` + appends `PLATFORM_ADMIN_BLINDNESS_BLOCKED` audit record)
-6. `TenantScopeGuard` (enforces `@RequireActiveOrg()` active organization context)
-7. `RolesGuard` (enforces `@Roles(...)`)
+- `ConfigModule`, `InfrastructureModule` (`PrismaService`, `TransactionService`, `OutboxService`, `S3StorageService`, `MailService`), `HealthModule`
+- `AuthModule`, `UsersModule`, `OrganizationsModule`, `VendorsModule`, `AdminTelemetryModule`, `AuditModule`, `NotificationsModule`
+- `DocumentsModule` (presigned `staging/` PUT, `MalwareScannerService`, version-pinned `clean/` copy, COI & Cover 1/Cover 2 download authorization)
+- `TendersModule` & `ClarificationsModule` (tender CRUD, `PUBLISHED` immutability, 72h amendment rule, `closeExpiredTendersBatch`, anonymized Q&A)
+- `ProposalsModule` (`GET /proposals/mine`, draft/optimistic-lock/attachment checks, atomic `Submit` + `Idempotency-Key` + `SubmissionReceipt`, pre-cutoff `Withdraw`)
+- `EnvelopeOpeningModule` (`open-combined`, `open-technical`, `qualify-technical`, `open-financial` enforcing Cover 2 seal isolation)
+- `EvaluationsModule` (evaluator assignment, immutable COI declaration/recusal, immutable submitted decimal scoring, L1/QCBS/HIGHEST_TECH rankings)
+- `AwardsModule` (recommendation + override justification, `SINGLE_OFFICER` vs `DUAL_APPROVAL` SoD check, `AwardPublication`, revocation)
+- `OutboxWorkerModule` (scheduled `PUBLISHED -> SUBMISSION_CLOSED` transition, `document.scan.requested` worker, deduplicated notifications)

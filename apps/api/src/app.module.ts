@@ -16,12 +16,16 @@ import { InfrastructureModule } from './infrastructure/infrastructure.module';
 import { AdminTelemetryModule } from './modules/admin-telemetry/admin-telemetry.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { AwardsModule } from './modules/awards/awards.module';
 import { ClarificationsModule } from './modules/clarifications/clarifications.module';
 import { DocumentsModule } from './modules/documents/documents.module';
+import { EnvelopeOpeningModule } from './modules/envelope-opening/envelope-opening.module';
+import { EvaluationsModule } from './modules/evaluations/evaluations.module';
 import { HealthModule } from './modules/health/health.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { OrganizationsModule } from './modules/organizations/organizations.module';
 import { OutboxWorkerModule } from './modules/outbox-worker/outbox-worker.module';
+import { ProposalsModule } from './modules/proposals/proposals.module';
 import { TendersModule } from './modules/tenders/tenders.module';
 import { UsersModule } from './modules/users/users.module';
 import { VendorsModule } from './modules/vendors/vendors.module';
@@ -78,6 +82,10 @@ import { VendorsModule } from './modules/vendors/vendors.module';
     DocumentsModule,
     TendersModule,
     ClarificationsModule,
+    ProposalsModule,
+    EnvelopeOpeningModule,
+    EvaluationsModule,
+    AwardsModule,
     NotificationsModule,
     OutboxWorkerModule,
     AdminTelemetryModule,

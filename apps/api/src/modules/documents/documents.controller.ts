@@ -372,6 +372,107 @@ export class DocumentsController {
     return this.serializeFile(updated);
   }
 
+  private async authorizeBuyerProposalDocument(
+    principal: AuthenticatedPrincipal,
+    fileId: string,
+    throwOnLocked: boolean,
+  ): Promise<boolean> {
+    if (
+      principal.activeOrgType !== 'BUYER' ||
+      !principal.activeOrgId ||
+      (principal.activeRole !== 'PROCUREMENT_OFFICER' && principal.activeRole !== 'EVALUATOR')
+    ) {
+      return false;
+    }
+
+    const proposalDocs = await this.prisma.proposalDocument.findMany({
+      where: {
+        storedFileId: fileId,
+        proposalEnvelope: {
+          proposalVersion: {
+            proposal: {
+              deletedAt: null,
+              status: { in: ['UNDER_EVALUATION', 'SELECTED', 'UNSUCCESSFUL', 'SUBMITTED'] },
+              tender: {
+                buyerOrgId: principal.activeOrgId,
+                deletedAt: null,
+                status: { in: ['EVALUATION', 'AWARDED'] },
+              },
+            },
+          },
+        },
+      },
+      include: {
+        proposalEnvelope: {
+          include: {
+            proposalVersion: {
+              include: {
+                proposal: { select: { tenderId: true, status: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (proposalDocs.length === 0) {
+      return false;
+    }
+
+    const first = proposalDocs[0];
+    const tenderId = first.proposalEnvelope.proposalVersion.proposal.tenderId;
+
+    if (principal.activeRole === 'EVALUATOR') {
+      const assignment = await this.prisma.evaluatorAssignment.findFirst({
+        where: {
+          tenderId,
+          membership: {
+            userId: principal.userId,
+            organizationId: principal.activeOrgId,
+            status: 'ACTIVE',
+          },
+        },
+      });
+      if (!assignment) {
+        return false;
+      }
+      if (assignment.status !== 'COI_CLEARED') {
+        if (throwOnLocked) {
+          throw new ForbiddenException({
+            errorCode: 'COI_REQUIRED',
+            message: 'Declare No Conflict of Interest before accessing proposal documents.',
+          });
+        }
+        return false;
+      }
+    }
+
+    const allowedDoc = proposalDocs.find((d) => {
+      const env = d.proposalEnvelope;
+      if (env.envelopeType === 'COMBINED') return env.sealState === 'OPENED_COMBINED';
+      if (env.envelopeType === 'COVER_1_TECHNICAL') return env.sealState === 'OPENED_TECHNICAL';
+      if (env.envelopeType === 'COVER_2_FINANCIAL') return env.sealState === 'OPENED_FINANCIAL';
+      return false;
+    });
+
+    if (!allowedDoc) {
+      if (throwOnLocked) {
+        const isCover2 = proposalDocs.some(
+          (d) => d.proposalEnvelope.envelopeType === 'COVER_2_FINANCIAL',
+        );
+        throw new ForbiddenException({
+          errorCode: 'ENVELOPE_LOCKED',
+          message: isCover2
+            ? 'Cover 2 Financial documents remain sealed until technical qualification and financial opening complete.'
+            : 'Proposal envelope must be formally opened before downloading attached documents.',
+        });
+      }
+      return false;
+    }
+
+    return true;
+  }
+
   @Public()
   @Get()
   @ApiOperation({
@@ -415,22 +516,48 @@ export class DocumentsController {
       return files.map((f) => this.serializeFile(f));
     }
 
-    const files = await this.prisma.storedFile.findMany({
-      where: {
-        ...(hasFilter && idList ? { id: { in: idList } } : { organizationId: orgId }),
-        OR: [
-          { organizationId: orgId },
-          {
-            visibilityScope: 'PUBLIC_TENDER',
-            status: 'AVAILABLE',
-            tenderDocuments: {
-              some: {
-                isPublic: true,
-                tenderVersion: { tender: { status: { not: 'DRAFT' }, deletedAt: null } },
+    if (hasFilter && idList) {
+      const ownOrPublic = await this.prisma.storedFile.findMany({
+        where: {
+          id: { in: idList },
+          OR: [
+            { organizationId: orgId },
+            {
+              visibilityScope: 'PUBLIC_TENDER',
+              status: 'AVAILABLE',
+              tenderDocuments: {
+                some: {
+                  isPublic: true,
+                  tenderVersion: { tender: { status: { not: 'DRAFT' }, deletedAt: null } },
+                },
               },
             },
-          },
-        ],
+          ],
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+
+      const foundIds = new Set(ownOrPublic.map((f) => f.id));
+      const remainingIds = idList.filter((id) => !foundIds.has(id));
+      const extraAuthorized: typeof ownOrPublic = [];
+
+      if (remainingIds.length > 0 && principal.activeOrgType === 'BUYER') {
+        const candidates = await this.prisma.storedFile.findMany({
+          where: { id: { in: remainingIds }, status: 'AVAILABLE' },
+        });
+        for (const candidate of candidates) {
+          if (await this.authorizeBuyerProposalDocument(principal, candidate.id, false)) {
+            extraAuthorized.push(candidate);
+          }
+        }
+      }
+
+      return [...ownOrPublic, ...extraAuthorized].map((f) => this.serializeFile(f));
+    }
+
+    const files = await this.prisma.storedFile.findMany({
+      where: {
+        organizationId: orgId,
       },
       orderBy: { createdAt: 'desc' },
       take: 100,
@@ -483,17 +610,35 @@ export class DocumentsController {
     const isPublicCandidate = file.visibilityScope === 'PUBLIC_TENDER';
 
     if (!isOwner) {
-      if (!isPublicCandidate) {
-        if (!principal) {
+      if (isPublicCandidate) {
+        if (file.status !== 'AVAILABLE' || !(await this.isPublishedPublicDocument(file.id))) {
           throw new NotFoundException({
             errorCode: 'NOT_FOUND',
             message: 'Stored file not found.',
           });
         }
-        throw new NotFoundException({ errorCode: 'NOT_FOUND', message: 'Stored file not found.' });
-      }
-      if (file.status !== 'AVAILABLE' || !(await this.isPublishedPublicDocument(file.id))) {
-        throw new NotFoundException({ errorCode: 'NOT_FOUND', message: 'Stored file not found.' });
+      } else {
+        const isProposalCandidate =
+          file.visibilityScope === 'PROPOSAL_COVER_1' ||
+          file.visibilityScope === 'PROPOSAL_COVER_2' ||
+          file.visibilityScope === 'VENDOR_VAULT';
+        if (!principal || !isProposalCandidate) {
+          throw new NotFoundException({
+            errorCode: 'NOT_FOUND',
+            message: 'Stored file not found.',
+          });
+        }
+        const authorizedBuyerProposal = await this.authorizeBuyerProposalDocument(
+          principal,
+          file.id,
+          true,
+        );
+        if (!authorizedBuyerProposal) {
+          throw new NotFoundException({
+            errorCode: 'NOT_FOUND',
+            message: 'Stored file not found.',
+          });
+        }
       }
     }
 

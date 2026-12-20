@@ -261,6 +261,8 @@ export interface EvaluationResult {
   compositeScore: string;
   financialTotal?: string;
   rank?: number;
+  cover1FileIds?: string[];
+  cover2FileIds?: string[];
 }
 
 export interface Evaluation {

@@ -421,6 +421,7 @@ model Proposal {
   acknowledgedTenderVersion Int            @map("acknowledged_tender_version")
   lockVersion               Int            @default(0) @map("lock_version")
   withdrawnAt               DateTime?      @map("withdrawn_at") @db.Timestamptz(6)
+  withdrawalReason          String?        @map("withdrawal_reason")
   deletedAt                 DateTime?      @map("deleted_at") @db.Timestamptz(6)
   createdAt                 DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt                 DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -463,8 +464,9 @@ model ProposalEnvelope {
   proposalVersionId String       @map("proposal_version_id") @db.Uuid
   envelopeType      EnvelopeType @map("envelope_type")
   sealState         SealState    @default(SEALED) @map("seal_state")
-  encryptionScheme  String       @default("LOGICAL_MVP") @map("encryption_scheme")
-  financialTotal    Decimal?     @map("financial_total") @db.Decimal(18, 2)
+  encryptionScheme   String       @default("LOGICAL_MVP") @map("encryption_scheme")
+  technicalNarrative String?      @map("technical_narrative")
+  financialTotal     Decimal?     @map("financial_total") @db.Decimal(18, 2)
   currency          String?      @db.VarChar(3)
   cipherKeyEnvelope String?      @map("cipher_key_envelope")
   openedAt          DateTime?    @map("opened_at") @db.Timestamptz(6)
@@ -579,6 +581,7 @@ model EvaluationScore {
   evaluatorAssignmentId String    @map("evaluator_assignment_id") @db.Uuid
   criteriaId            String    @map("criteria_id") @db.Uuid
   scoreValue            Decimal   @map("score_value") @db.Decimal(8, 2)
+  comment               String?   @map("comment")
   status                String    @default("DRAFT")
   submittedAt           DateTime? @map("submitted_at") @db.Timestamptz(6)
   updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -611,8 +614,9 @@ model EvaluationResult {
   id             String   @id @default(uuid()) @db.Uuid
   tenderId       String   @map("tender_id") @db.Uuid
   proposalId     String   @unique @map("proposal_id") @db.Uuid
-  techStatus     String   @default("PENDING") @map("tech_status")
-  technicalScore Decimal  @default(0) @map("technical_score") @db.Decimal(8, 4)
+  techStatus             String   @default("PENDING") @map("tech_status")
+  qualificationRationale String?  @map("qualification_rationale")
+  technicalScore         Decimal  @default(0) @map("technical_score") @db.Decimal(8, 4)
   financialScore Decimal  @default(0) @map("financial_score") @db.Decimal(8, 4)
   compositeScore Decimal  @default(0) @map("composite_score") @db.Decimal(8, 4)
   rank           Int?
@@ -634,6 +638,7 @@ model Award {
   approvalMode          AwardApprovalMode @map("approval_mode")
   awardAmount           Decimal           @map("award_amount") @db.Decimal(18, 2)
   currency              String            @db.VarChar(3)
+  rationale             String            @default("")
   overrideJustification String?           @map("override_justification")
   revocationReason      String?           @map("revocation_reason")
   createdAt             DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)

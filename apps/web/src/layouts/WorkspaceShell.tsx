@@ -239,7 +239,7 @@ export function WorkspaceShell() {
           <span className="mono" style={{ color: 'var(--color-text-secondary)' }}>
             {apiClient.isMockMode
               ? 'DEV MOCK ADAPTER ACTIVE — Synthetic data only • Backend auth & S3 enforced in Phase 5+'
-              : 'LIVE BACKEND CONNECTED (/api/v1) — Phase 5 Foundation (Phase 6–8 tender/bid routes pending)'}
+              : 'LIVE BACKEND CONNECTED (/api/v1) — Phase 7 Proposals, Sealed Bidding & Awards Active (Phase 8 AI deferred)'}
           </span>
           {apiClient.isMockMode ? (
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>

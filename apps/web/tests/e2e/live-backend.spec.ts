@@ -1,5 +1,18 @@
 import { expect, test } from '@playwright/test';
 
+function execShell(cmd: string, encoding?: 'utf8'): string {
+  const proc = (
+    globalThis as unknown as {
+      process?: {
+        getBuiltinModule?: (id: string) => { execSync: (c: string, o?: unknown) => string };
+      };
+    }
+  ).process;
+  const cp = proc?.getBuiltinModule?.('node:child_process');
+  if (!cp) throw new Error('node:child_process unavailable in test runner');
+  return cp.execSync(cmd, encoding ? { encoding } : { stdio: 'pipe' });
+}
+
 const procEnv =
   (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
 const LIVE_URL = procEnv.PLAYWRIGHT_LIVE_URL;
@@ -211,6 +224,235 @@ test.describe('Phase 5 & 6 Live Docker Full-Stack Browser Integration (http://12
     await buyerPage.getByRole('tab', { name: /Clarifications Q&A/i }).click();
     await expect(buyerPage.getByText(/UL 9540A unit-level test summary/i)).toBeVisible();
     await expect(buyerPage.getByText(/Apex CleanGrid/i)).toHaveCount(0);
+
+    await buyerContext.close();
+  });
+
+  test('executes complete Phase 7 workflow: Two-Envelope vendor submission -> receipt -> deadline auto-close -> Cover 1 open -> COI & score -> Cover 2 unlock -> DUAL_APPROVAL award -> public notice', async ({
+    browser,
+  }) => {
+    test.setTimeout(60_000);
+    const ts = Date.now();
+    const tenderTitle = `Phase 7 Sealed Bid Live ${ts}`;
+    const rfpFile = `phase7-rfp-${ts}.pdf`;
+    const c1File = `phase7-cover1-tech-${ts}.pdf`;
+    const c2File = `phase7-cover2-boq-${ts}.pdf`;
+
+    const buyerContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const buyerPage = await buyerContext.newPage();
+
+    // 1. Buyer Officer creates & publishes Two-Envelope QCBS tender
+    await buyerPage.goto(`${LIVE_URL}/login`);
+    await buyerPage.getByRole('button', { name: /Procurement Officer \(Elena Vance\)/i }).click();
+    await buyerPage.getByLabel(/^Password/i).fill(SEED_PASSWORD);
+    await buyerPage.getByRole('button', { name: /^Sign In$/i }).click();
+    await expect(buyerPage).toHaveURL(/\/buyer\/dashboard/);
+
+    await buyerPage
+      .getByRole('button', { name: /Create Tender/i })
+      .first()
+      .click();
+    await expect(buyerPage).toHaveURL(/\/buyer\/tenders\/new/);
+
+    await buyerPage.getByLabel(/Tender Title/i).fill(tenderTitle);
+    await buyerPage.getByRole('button', { name: /Next Step/i }).click();
+    await buyerPage
+      .getByLabel(/Scope of Work & Deliverables Summary/i)
+      .fill('Turnkey high-voltage substation telemetry & battery microgrid control.');
+    await buyerPage.getByRole('button', { name: /Next Step/i }).click();
+    await buyerPage.getByRole('button', { name: /Next Step/i }).click();
+    await buyerPage.getByRole('button', { name: /Next Step/i }).click();
+    await buyerPage.getByRole('button', { name: /Next Step/i }).click();
+
+    await buyerPage.locator('input[type="file"]').setInputFiles({
+      name: rfpFile,
+      mimeType: 'application/pdf',
+      buffer: nodePdfBuffer(),
+    });
+    await expect(buyerPage.getByText(/Available/i).first()).toBeVisible({ timeout: 15000 });
+    await buyerPage.getByRole('button', { name: /Next Step/i }).click();
+
+    const isoMinute = (hoursFromNow: number) =>
+      new Date(Date.now() + hoursFromNow * 3_600_000).toISOString().slice(0, 16);
+    await buyerPage.getByLabel(/Clarification Cutoff/i).fill(isoMinute(12));
+    await buyerPage.getByLabel(/Submission Deadline/i).fill(isoMinute(48));
+    await buyerPage.getByLabel(/Scheduled Bid Opening/i).fill(isoMinute(72));
+    await buyerPage.getByRole('button', { name: /Next Step/i }).click();
+
+    await buyerPage.getByRole('button', { name: /^Publish Tender$/i }).click();
+    await buyerPage.getByRole('button', { name: /Publish Tender v1/i }).click();
+    await expect(buyerPage).toHaveURL(/\/buyer\/dashboard/, { timeout: 10000 });
+
+    // Resolve published tender ID from Buyer Dashboard row link
+    const buyerRow = buyerPage.locator('tr', { hasText: tenderTitle }).first();
+    await expect(buyerRow).toBeVisible({ timeout: 10000 });
+    const rowHref = await buyerRow.locator('a[href*="/tenders/"]').first().getAttribute('href');
+    const tenderIdMatch = rowHref?.match(/([0-9a-f]{8}-[0-9a-f-]{27})/i);
+    expect(tenderIdMatch).toBeTruthy();
+    const tenderId = tenderIdMatch![1];
+
+    // 2. Vendor uploads Cover 1 & Cover 2 documents to MinIO & submits binding proposal + receives Receipt
+    const vendorContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const vendorPage = await vendorContext.newPage();
+    await vendorPage.goto(`${LIVE_URL}/login`);
+    await vendorPage.getByLabel(/Email/i).fill('vendor@apexcleangrid.dev');
+    await vendorPage.getByLabel(/^Password/i).fill(SEED_PASSWORD);
+    await vendorPage.getByRole('button', { name: /^Sign In$/i }).click();
+    await expect(vendorPage).toHaveURL(/\/vendor\/dashboard/);
+
+    await vendorPage.goto(`${LIVE_URL}/vendor/tenders/${tenderId}/proposal`);
+    await vendorPage.getByRole('button', { name: /Initialize Proposal Draft/i }).click();
+    await expect(vendorPage.getByText(/Cover 1 — Technical & Eligibility Envelope/i)).toBeVisible({
+      timeout: 10000,
+    });
+
+    await vendorPage
+      .getByLabel(/Technical Proposal Narrative/i)
+      .fill('IEC 61850 compliant substation automation with redundant fiber ring.');
+    await vendorPage.getByLabel(/Total Financial Quote/i).fill('1850000.00');
+
+    const fileInputs = vendorPage.locator('input[type="file"]');
+    await fileInputs.nth(0).setInputFiles({
+      name: c1File,
+      mimeType: 'application/pdf',
+      buffer: nodePdfBuffer(),
+    });
+    await fileInputs.nth(1).setInputFiles({
+      name: c2File,
+      mimeType: 'application/pdf',
+      buffer: nodePdfBuffer(),
+    });
+
+    await expect(vendorPage.getByText(c1File, { exact: true })).toBeVisible({ timeout: 10000 });
+    await expect(vendorPage.getByText(c2File, { exact: true })).toBeVisible({ timeout: 10000 });
+    // Wait until both scans finish cleanly (2 Available badges)
+    await expect(vendorPage.locator('.t-badge', { hasText: /^Available$/i })).toHaveCount(2, {
+      timeout: 15000,
+    });
+
+    await vendorPage.getByRole('button', { name: /Submit Binding Proposal/i }).click();
+    await vendorPage.getByRole('button', { name: /Submit Proposal Now/i }).click();
+    await expect(vendorPage.getByText(/Immutable Submission Receipt/i)).toBeVisible({
+      timeout: 10000,
+    });
+    await expect(vendorPage.getByText(/RCPT-/).first()).toBeVisible();
+    await vendorContext.close();
+
+    // 3. Advance DB deadlines into the past -> verify live Docker OutboxWorker closes PUBLISHED -> SUBMISSION_CLOSED
+    execShell(
+      `docker compose exec -T postgres psql -U postgres -d tenderly -c "UPDATE tenders SET clarification_deadline_utc = NOW() - INTERVAL '20 seconds', submission_deadline_utc = NOW() - INTERVAL '10 seconds', opening_scheduled_utc = NOW() - INTERVAL '5 seconds' WHERE id = '${tenderId}'::uuid;"`,
+    );
+
+    await expect
+      .poll(
+        async () => {
+          const out = execShell(
+            `docker compose exec -T postgres psql -U postgres -d tenderly -tAc "SELECT status::text FROM tenders WHERE id = '${tenderId}'::uuid;"`,
+            'utf8',
+          ).trim();
+          return out;
+        },
+        { timeout: 10000 },
+      )
+      .toBe('SUBMISSION_CLOSED');
+
+    // 4. Buyer Officer opens Cover 1 Technical Envelopes & assigns Dr. Marcus Chen
+    await buyerPage.goto(`${LIVE_URL}/evaluations/${tenderId}`);
+    await buyerPage.getByRole('button', { name: /Open Cover 1 Technical Envelopes/i }).click();
+    await expect(
+      buyerPage.getByText(/Cover 2 \(Financial Envelope\) Sealed & Locked/i),
+    ).toBeVisible({
+      timeout: 10000,
+    });
+    await buyerPage.getByRole('button', { name: /Assign Evaluator/i }).click();
+    await expect(buyerPage.getByText(/Dr\. Marcus Chen \(ASSIGNED\)/i)).toBeVisible({
+      timeout: 10000,
+    });
+
+    // 5. Evaluator hits COI Gate, clears COI, views Cover 1, and submits scores
+    const evalContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const evalPage = await evalContext.newPage();
+    await evalPage.goto(`${LIVE_URL}/login`);
+    await evalPage.getByRole('button', { name: /Evaluator \(Dr\. Marcus Chen\)/i }).click();
+    await evalPage.getByLabel(/^Password/i).fill(SEED_PASSWORD);
+    await evalPage.getByRole('button', { name: /^Sign In$/i }).click();
+    await expect(evalPage).toHaveURL(/\/evaluations/);
+
+    await evalPage.goto(`${LIVE_URL}/evaluations/${tenderId}`);
+    await expect(evalPage.getByRole('heading', { name: /Conflict of Interest/i })).toBeVisible({
+      timeout: 10000,
+    });
+    await evalPage.getByRole('button', { name: /Submit Binding Declaration/i }).click();
+    await expect(evalPage.getByText(/COI Cleared/i).first()).toBeVisible({ timeout: 10000 });
+    await expect(evalPage.getByText(c1File, { exact: true })).toBeVisible({ timeout: 10000 });
+
+    await evalPage.getByRole('button', { name: /Submit Final Scores/i }).click();
+    await expect(evalPage.getByText(/Final evaluation scores submitted/i)).toBeVisible({
+      timeout: 10000,
+    });
+    await evalContext.close();
+
+    // 6. Buyer Officer locks Technical Qualification, unlocks Cover 2, & recommends Award
+    await buyerPage.reload();
+    await buyerPage.getByRole('tab', { name: /Qualification & Cover 2 Unlock/i }).click();
+    await buyerPage.getByRole('button', { name: /Lock Technical Qualification/i }).click();
+    await expect(
+      buyerPage.getByRole('button', { name: /Open Cover 2 Financial Envelopes/i }),
+    ).toBeVisible({
+      timeout: 10000,
+    });
+    await buyerPage.getByRole('button', { name: /Open Cover 2 Financial Envelopes/i }).click();
+    await expect(buyerPage.getByText(/1,850,000\.00/).first()).toBeVisible({ timeout: 10000 });
+
+    await buyerPage.goto(`${LIVE_URL}/buyer/tenders/${tenderId}/award`);
+    await buyerPage
+      .getByLabel(/Binding Award Rationale/i)
+      .fill(
+        'Recommended Apex CleanGrid after full Cover 1 technical clearance and Cover 2 BOQ verification.',
+      );
+    await buyerPage
+      .getByLabel(/Mandatory Single-Bidder Justification/i)
+      .fill(
+        'Sole compliant submission received; engineering estimate confirmed competitiveness within budget.',
+      );
+    await buyerPage.getByRole('button', { name: /Submit Award Recommendation/i }).click();
+    // Self-approval blocked cleanly by DUAL_APPROVAL SoD banner
+    await expect(
+      buyerPage.getByText(/Second Approver Required \(Separation of Duties\)/i),
+    ).toBeVisible({ timeout: 10000 });
+
+    // 7. Distinct Buyer Org Admin approves Award
+    const adminContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const adminPage = await adminContext.newPage();
+    await adminPage.goto(`${LIVE_URL}/login`);
+    await adminPage.getByLabel(/Email/i).fill('org.admin@northstar.dev');
+    await adminPage.getByLabel(/^Password/i).fill(SEED_PASSWORD);
+    await adminPage.getByRole('button', { name: /^Sign In$/i }).click();
+    await expect(adminPage).toHaveURL(/\/buyer\/dashboard/);
+
+    await adminPage.goto(`${LIVE_URL}/buyer/tenders/${tenderId}/award`);
+    await adminPage.getByRole('button', { name: /^Approve Award$/i }).click();
+    await expect(adminPage.getByText(/APPROVED by/i)).toBeVisible({ timeout: 10000 });
+    await adminContext.close();
+
+    // 8. Buyer Officer publishes Award & Anonymous Public Catalog displays Award Notice
+    await buyerPage.reload();
+    await buyerPage
+      .getByLabel(/Public Award Notice Summary/i)
+      .fill('Public Contract Award Notice issued to Apex CleanGrid Systems.');
+    await buyerPage.getByRole('button', { name: /Publish Public Award Notice/i }).click();
+    await buyerPage.getByRole('button', { name: /^Publish Award Notice$/i }).click();
+    await expect(buyerPage.getByText(/Award: PUBLISHED/i).first()).toBeVisible({ timeout: 10000 });
+
+    const pubContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const pubPage = await pubContext.newPage();
+    await pubPage.goto(`${LIVE_URL}/tenders/${tenderId}`);
+    await pubPage.getByRole('tab', { name: /Award Notice/i }).click();
+    await expect(pubPage.getByText(/Apex CleanGrid Systems/).first()).toBeVisible({
+      timeout: 10000,
+    });
+    await expect(pubPage.getByText(/Public Contract Award Notice issued/i)).toBeVisible();
+    await pubContext.close();
 
     await buyerContext.close();
   });

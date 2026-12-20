@@ -1,10 +1,11 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { RoleType } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { OutboxService } from '../../infrastructure/outbox/outbox.service';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { DocumentScanService } from '../documents/document-scan.service';
+import { TendersService } from '../tenders/tenders.service';
 
 @Injectable()
 export class OutboxWorkerService implements OnModuleInit, OnModuleDestroy {
@@ -18,6 +19,7 @@ export class OutboxWorkerService implements OnModuleInit, OnModuleDestroy {
     private readonly outboxService: OutboxService,
     private readonly prisma: PrismaService,
     private readonly documentScanService: DocumentScanService,
+    @Optional() private readonly tendersService?: TendersService,
   ) {}
 
   onModuleInit(): void {
@@ -51,6 +53,18 @@ export class OutboxWorkerService implements OnModuleInit, OnModuleDestroy {
     let processedCount = 0;
 
     try {
+      if (this.tendersService) {
+        try {
+          await this.tendersService.closeExpiredTendersBatch();
+        } catch (closeErr) {
+          const closeMsg =
+            closeErr instanceof Error ? closeErr.message : 'Scheduled deadline closure failed';
+          this.logger.warn(
+            { err: closeMsg },
+            'Scheduled deadline closure error (continuing outbox batch)',
+          );
+        }
+      }
       const batch = await this.outboxService.claimPendingBatch(this.workerId, batchSize, 60);
       for (const evt of batch) {
         try {
@@ -168,6 +182,108 @@ export class OutboxWorkerService implements OnModuleInit, OnModuleDestroy {
       });
       return;
     }
+
+    if (topic === 'tender.submission_closed') {
+      const tenderId = String(payload.tenderId ?? '');
+      const buyerOrgId = String(payload.buyerOrgId ?? '');
+      const referenceCode = String(payload.referenceCode ?? '');
+      const officers = await this.findOrgRoleUsers(buyerOrgId, ['PROCUREMENT_OFFICER']);
+      await this.createDeduplicatedNotifications(eventId, officers, {
+        organizationId: buyerOrgId,
+        eventType: 'TENDER_SUBMISSION_CLOSED',
+        title: `Submission Window Closed: ${referenceCode}`,
+        body: 'Submissions are now sealed and ready for scheduled envelope opening.',
+        linkPath: `/evaluations/${tenderId}`,
+      });
+      return;
+    }
+
+    if (topic === 'proposal.submitted') {
+      const tenderId = String(payload.tenderId ?? '');
+      const vendorOrgId = String(payload.vendorOrgId ?? '');
+      const referenceCode = String(payload.referenceCode ?? '');
+      const receiptCode = String(payload.receiptCode ?? '');
+      const vendorUsers = await this.findOrgRoleUsers(vendorOrgId, ['VENDOR', 'ORG_ADMIN']);
+      await this.createDeduplicatedNotifications(eventId, vendorUsers, {
+        organizationId: vendorOrgId,
+        eventType: 'PROPOSAL_SUBMITTED',
+        title: `Binding Submission Confirmed: ${referenceCode}`,
+        body: `Receipt ${receiptCode} issued. Your proposal is sealed until opening.`,
+        linkPath: `/vendor/tenders/${tenderId}/proposal`,
+      });
+      return;
+    }
+
+    if (topic === 'evaluation.assigned') {
+      const tenderId = String(payload.tenderId ?? '');
+      const buyerOrgId = String(payload.buyerOrgId ?? '');
+      const referenceCode = String(payload.referenceCode ?? '');
+      const evaluatorUserId =
+        typeof payload.evaluatorUserId === 'string' ? payload.evaluatorUserId : '';
+      if (evaluatorUserId) {
+        await this.createDeduplicatedNotifications(eventId, [evaluatorUserId], {
+          organizationId: buyerOrgId,
+          eventType: 'EVALUATION_ASSIGNED',
+          title: `Evaluation Assignment: ${referenceCode}`,
+          body: 'Submit your Conflict of Interest declaration to access Technical Evaluation.',
+          linkPath: `/evaluations/${tenderId}`,
+        });
+      }
+      return;
+    }
+
+    if (topic === 'award.recommended') {
+      const tenderId = String(payload.tenderId ?? '');
+      const buyerOrgId = String(payload.buyerOrgId ?? '');
+      const referenceCode = String(payload.referenceCode ?? '');
+      const approvers = await this.findOrgRoleUsers(buyerOrgId, [
+        'ORG_ADMIN',
+        'PROCUREMENT_OFFICER',
+      ]);
+      await this.createDeduplicatedNotifications(eventId, approvers, {
+        organizationId: buyerOrgId,
+        eventType: 'AWARD_RECOMMENDED',
+        title: `Award Approval Needed: ${referenceCode}`,
+        body: 'An award recommendation is awaiting authorized sign-off.',
+        linkPath: `/buyer/tenders/${tenderId}/award`,
+      });
+      return;
+    }
+
+    if (topic === 'award.published') {
+      const tenderId = String(payload.tenderId ?? '');
+      const referenceCode = String(payload.referenceCode ?? '');
+      const winningVendorName = String(payload.winningVendorName ?? '');
+      const recipients = await this.findVendorRecipientsForTender(tenderId);
+      await this.createDeduplicatedNotifications(eventId, recipients, {
+        organizationId: null,
+        eventType: 'AWARD_PUBLISHED',
+        title: `Award Notice Published: ${referenceCode}`,
+        body: `Public award notice issued for ${winningVendorName}.`,
+        linkPath: `/tenders/${tenderId}`,
+      });
+      return;
+    }
+
+    if (topic === 'award.revoked') {
+      const tenderId = String(payload.tenderId ?? '');
+      const buyerOrgId = String(payload.buyerOrgId ?? '');
+      const referenceCode = String(payload.referenceCode ?? '');
+      const reason = String(payload.reason ?? '');
+      const officers = await this.findOrgRoleUsers(buyerOrgId, [
+        'PROCUREMENT_OFFICER',
+        'ORG_ADMIN',
+      ]);
+      const vendors = await this.findVendorRecipientsForTender(tenderId);
+      const recipients = Array.from(new Set([...officers, ...vendors]));
+      await this.createDeduplicatedNotifications(eventId, recipients, {
+        organizationId: null,
+        eventType: 'AWARD_REVOKED',
+        title: `Award Revoked: ${referenceCode}`,
+        body: reason,
+        linkPath: `/tenders/${tenderId}`,
+      });
+    }
   }
 
   private async findActiveUsersByOrgType(orgType: 'BUYER' | 'VENDOR'): Promise<string[]> {
@@ -199,7 +315,12 @@ export class OutboxWorkerService implements OnModuleInit, OnModuleDestroy {
   private async findVendorRecipientsForTender(tenderId: string): Promise<string[]> {
     const [proposals, questions] = await Promise.all([
       this.prisma.proposal.findMany({
-        where: { tenderId, status: { in: ['DRAFT', 'SUBMITTED', 'UNDER_EVALUATION'] } },
+        where: {
+          tenderId,
+          status: {
+            in: ['DRAFT', 'SUBMITTED', 'UNDER_EVALUATION', 'SELECTED', 'UNSUCCESSFUL'],
+          },
+        },
         select: { vendorOrgId: true },
       }),
       this.prisma.clarificationQuestion.findMany({

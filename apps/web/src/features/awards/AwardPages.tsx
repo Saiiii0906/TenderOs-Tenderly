@@ -118,9 +118,9 @@ export function AwardDetailPage() {
   });
 
   const { data: auditEvents = [] } = useQuery({
-    queryKey: ['award-audit', tender?.referenceCode],
-    queryFn: () => apiClient.listAuditEvents({ tenderId: tender?.referenceCode }),
-    enabled: Boolean(tender?.referenceCode),
+    queryKey: ['award-audit', tender?.id],
+    queryFn: () => apiClient.listAuditEvents({ tenderId: tender?.id }),
+    enabled: Boolean(tender?.id),
   });
 
   const recommendMutation = useMutation({
@@ -262,9 +262,14 @@ export function AwardDetailPage() {
                   onChange={(e) => setRationale(e.target.value)}
                   placeholder="Document evaluation basis and contract value confirmation..."
                 />
-                {selectedRes?.rank && selectedRes.rank !== 1 ? (
+                {qualified.length === 1 ||
+                (selectedRes?.rank !== undefined && selectedRes.rank !== 1) ? (
                   <Textarea
-                    label="Mandatory Non-Rank-1 Override Justification (min 30 chars)"
+                    label={
+                      qualified.length === 1
+                        ? 'Mandatory Single-Bidder Justification (min 30 chars)'
+                        : 'Mandatory Non-Rank-1 Override Justification (min 30 chars)'
+                    }
                     required
                     value={overrideJustification}
                     onChange={(e) => setOverrideJustification(e.target.value)}

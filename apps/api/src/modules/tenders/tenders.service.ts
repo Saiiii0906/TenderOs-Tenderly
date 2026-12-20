@@ -7,7 +7,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { AwardMethod, Prisma, TenderStatus } from '@prisma/client';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { AuthenticatedPrincipal } from '../../common/types/request-context';
 import { OutboxService } from '../../infrastructure/outbox/outbox.service';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
@@ -1414,5 +1414,130 @@ export class TendersService {
     });
 
     return this.getTenderById(tenderId, principal, requestId);
+  }
+
+  /**
+   * Batch lookup of serialized tenders for vendor/workspace views without duplicating serialization logic.
+   */
+  async getSerializedTendersByIds(tenderIds: string[], principal: AuthenticatedPrincipal) {
+    if (tenderIds.length === 0) return [];
+    const tenders = await this.prisma.tender.findMany({
+      where: {
+        id: { in: tenderIds },
+        deletedAt: null,
+        status: { not: 'DRAFT' },
+      },
+      include: {
+        buyerOrg: { select: { id: true, name: true } },
+        versions: {
+          include: {
+            requirements: true,
+            criteria: { orderBy: { displayOrder: 'asc' } },
+            documents: { orderBy: { displayOrder: 'asc' } },
+          },
+          orderBy: { versionNumber: 'desc' },
+        },
+        amendments: { orderBy: { createdAt: 'desc' } },
+        clarifications: {
+          include: { answer: true },
+          orderBy: { submittedAt: 'asc' },
+        },
+      },
+    });
+    return tenders.map((t) => this.serializeTender(t, { principal }));
+  }
+
+  /**
+   * Scheduled idempotent transition: PUBLISHED -> SUBMISSION_CLOSED using
+   * PostgreSQL row locks + post-lock clock_timestamp(). Coordinated with active
+   * proposal submissions & amendments on the `tenders` row lock.
+   */
+  async closeExpiredTendersBatch(limit = 20): Promise<number> {
+    const candidateRows = await this.prisma.$queryRaw<Array<{ id: string; buyer_org_id: string }>>`
+      SELECT id, buyer_org_id
+      FROM tenders
+      WHERE status = 'PUBLISHED'
+        AND deleted_at IS NULL
+        AND submission_deadline_utc <= clock_timestamp()
+      ORDER BY submission_deadline_utc ASC
+      LIMIT ${limit}
+    `;
+
+    let closedCount = 0;
+    for (const candidate of candidateRows) {
+      const closed = await this.txService.withTenantTransaction(
+        candidate.buyer_org_id,
+        async (tx) => {
+          const locked = await tx.$queryRaw<
+            Array<{
+              id: string;
+              buyer_org_id: string;
+              status: TenderStatus;
+              reference_code: string;
+              submission_deadline_utc: Date;
+              created_by_user_id: string;
+            }>
+          >`
+          SELECT
+            id,
+            buyer_org_id,
+            status::text,
+            reference_code,
+            submission_deadline_utc,
+            created_by_user_id
+          FROM tenders
+          WHERE id = ${candidate.id}::uuid AND deleted_at IS NULL
+          FOR UPDATE SKIP LOCKED
+        `;
+          const row = locked[0];
+          if (!row || row.status !== 'PUBLISHED') {
+            return false;
+          }
+          const authoritativeNowUtc = await this.txService.getAuthoritativeUtc(tx);
+          if (authoritativeNowUtc.getTime() < row.submission_deadline_utc.getTime()) {
+            // Concurrent amendment may have extended submission_deadline_utc past clock_timestamp()
+            return false;
+          }
+
+          await tx.tender.update({
+            where: { id: row.id },
+            data: { status: 'SUBMISSION_CLOSED' },
+          });
+
+          await this.outboxService.enqueue(tx, {
+            organizationId: row.buyer_org_id,
+            topic: 'tender.submission_closed',
+            payloadJson: {
+              tenderId: row.id,
+              buyerOrgId: row.buyer_org_id,
+              referenceCode: row.reference_code,
+              closedAtUtc: authoritativeNowUtc.toISOString(),
+            },
+          });
+
+          await this.auditService.append(
+            {
+              actorUserId: row.created_by_user_id,
+              actorRole: 'PROCUREMENT_OFFICER',
+              organizationId: row.buyer_org_id,
+              action: 'TENDER_SUBMISSIONS_CLOSED',
+              resourceType: 'Tender',
+              resourceId: row.id,
+              requestId: `scheduler-${randomUUID()}`,
+              metadataJson: {
+                trigger: 'SCHEDULED_DEADLINE_AUTOMATION',
+                closedAtUtc: authoritativeNowUtc.toISOString(),
+                summary: `Automatically closed ${row.reference_code} at authoritative UTC deadline.`,
+              },
+            },
+            tx,
+          );
+          return true;
+        },
+      );
+      if (closed) closedCount += 1;
+    }
+
+    return closedCount;
   }
 }

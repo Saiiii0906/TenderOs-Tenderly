@@ -82,10 +82,27 @@ describe('Phase 5 Frontend HTTP Adapter Integration & Auth Security', () => {
       '/api/v1/tenders?scope=public&status=PUBLISHED&limit=10',
     );
 
-    // Unimplemented Phase 7–8 endpoints still return explicit 501
-    await expect(
-      http.submitProposal('t-1', 'p-1', { acknowledgedTenderVersion: 1, idempotencyKey: 'k-1' }),
-    ).rejects.toBeInstanceOf(ApiClientError);
+    // Phase 7 proposal submission & award endpoints send real HTTP calls with Idempotency-Key
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({ proposal: { id: 'p-1' }, receipt: { receiptCode: 'RCPT-1' } }),
+        {
+          status: 201,
+          headers: { 'Content-Type': 'application/json' },
+        },
+      ),
+    ) as unknown as typeof fetch;
+    const submitRes = await http.submitProposal('t-1', 'p-1', {
+      acknowledgedTenderVersion: 1,
+      idempotencyKey: 'idem-key-1234',
+    });
+    expect(submitRes.receipt.receiptCode).toBe('RCPT-1');
+    const [submitUrl, submitInit] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock
+      .calls[0] as [string, RequestInit];
+    expect(submitUrl).toBe('/api/v1/tenders/t-1/proposals/p-1/submit');
+    expect((submitInit.headers as Record<string, string>)['Idempotency-Key']).toBe('idem-key-1234');
+
+    // Unimplemented Phase 8 AI endpoints still return explicit 501 (not silent mock)
     await expect(
       http.requestAiJob({
         jobType: 'TENDER_SUMMARY',
@@ -93,10 +110,12 @@ describe('Phase 5 Frontend HTTP Adapter Integration & Auth Security', () => {
         tenderVersionNumber: 1,
         idempotencyKey: 'ai-1',
       }),
-    ).rejects.toMatchObject({
-      statusCode: 501,
-      errorCode: 'PHASE_NOT_IMPLEMENTED',
-    });
+    ).rejects.toSatisfy(
+      (err: unknown) =>
+        err instanceof ApiClientError &&
+        err.statusCode === 501 &&
+        err.errorCode === 'PHASE_NOT_IMPLEMENTED',
+    );
   });
 
   it('restores session cleanly via AuthProvider and exposes session expiry & logout cleanup', async () => {
