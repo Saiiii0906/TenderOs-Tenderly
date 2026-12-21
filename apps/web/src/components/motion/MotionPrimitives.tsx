@@ -1,8 +1,8 @@
-import type { ReactNode } from 'react';
-import { MotionConfig, motion, useReducedMotion } from 'motion/react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/react';
 import { MOTION_DISTANCES, MOTION_DURATIONS, MOTION_EASING } from './motionTokens';
 import type { AiJobStatus } from '../../types/domain';
-import { AlertTriangle, CheckCircle2, Clock, Loader2, Sparkles } from 'lucide-react';
+import { AlertTriangle, Check, CheckCircle2, Clock, Loader2, Sparkles } from 'lucide-react';
 
 export function TenderlyMotionProvider({ children }: { children: ReactNode }) {
   return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
@@ -436,17 +436,20 @@ export function HeroBackdropMotion() {
 }
 
 /**
- * Lightweight animated SVG + Motion procurement workflow visual for the Public Landing Page.
- * Keeps all text crisp and readable, respects prefers-reduced-motion.
+ * Dynamic, step-by-step animated procurement pipeline for the Public Landing Page.
+ * Cycles automatically through stages one after another and lets users click any stage.
  */
 export function HeroWorkflowGraphic() {
   const prefersReduced = useReducedMotion();
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
 
   const steps = [
     {
       step: '01',
       title: 'Tender Published',
-      detail: 'TND-2026-104 • v2 Corrigendum',
+      summary: 'Versioned RFP & Criteria Locked',
+      detail: 'TND-2026-104 • Server-authoritative UTC deadline & 72h amendment rule.',
       badge: 'Published',
       badgeBg: '#ECFDF5',
       badgeFg: '#047857',
@@ -454,7 +457,8 @@ export function HeroWorkflowGraphic() {
     {
       step: '02',
       title: 'Vendor Proposals',
-      detail: 'Cover 1 & Cover 2 Sealed • SHA-256',
+      summary: 'Two-Envelope Cryptographic Isolation',
+      detail: 'Cover 1 technical & Cover 2 financial remain sealed in private S3 until opening.',
       badge: 'Sealed',
       badgeBg: '#F1F5F9',
       badgeFg: '#0F172A',
@@ -462,7 +466,8 @@ export function HeroWorkflowGraphic() {
     {
       step: '03',
       title: 'Evaluation',
-      detail: 'COI Cleared • AI Evidence Assist',
+      summary: 'COI Gate & Evidence Review',
+      detail: 'Evaluators clear COI before scoring Cover 1; financial quotes unlock only after qualification.',
       badge: 'Under Review',
       badgeBg: '#F0F9FF',
       badgeFg: '#0369A1',
@@ -470,106 +475,215 @@ export function HeroWorkflowGraphic() {
     {
       step: '04',
       title: 'Award',
-      detail: 'Dual Approval • Public Notice',
-      badge: 'Human Decision',
+      summary: 'Dual Approval & Public Notice',
+      detail: 'Separation of duties enforced; immutable receipt & public award notice issued.',
+      badge: 'Awarded',
       badgeBg: '#CCFBF1',
       badgeFg: '#0F766E',
     },
   ];
 
+  useEffect(() => {
+    if (prefersReduced || paused) return;
+    const timer = window.setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % steps.length);
+    }, 2600);
+    return () => window.clearInterval(timer);
+  }, [prefersReduced, paused, steps.length]);
+
+  const current = steps[activeIndex] ?? steps[0]!;
+
   return (
     <div
       className="card"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
       style={{
-        padding: '20px',
+        padding: '22px',
         background: '#FFFFFF',
-        border: '1px solid var(--color-border)',
-        boxShadow: 'var(--shadow-md)',
+        border: '1px solid rgba(167, 243, 208, 0.8)',
+        boxShadow: '0 20px 44px -16px rgba(3, 26, 21, 0.45)',
       }}
-      aria-label="Tenderly procurement lifecycle workflow preview"
+      aria-label="End-to-End Sealed Procurement Pipeline"
     >
       <div
         style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          paddingBottom: '12px',
-          marginBottom: '14px',
+          paddingBottom: '14px',
+          marginBottom: '16px',
           borderBottom: '1px solid var(--color-border)',
+          gap: 12,
         }}
       >
-        <span style={{ fontWeight: 600, fontSize: '0.875rem', color: 'var(--color-nav-bg)' }}>
+        <span style={{ fontWeight: 700, fontSize: '0.9375rem', color: 'var(--color-nav-bg)' }}>
           End-to-End Sealed Procurement Pipeline
         </span>
         <span
           className="mono"
           style={{
             fontSize: '0.75rem',
-            padding: '2px 8px',
-            borderRadius: '9999px',
-            background: '#ECFDF5',
+            fontWeight: 600,
             color: '#047857',
-            border: '1px solid #A7F3D0',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
           }}
         >
-          Verified Workflow
+          <motion.span
+            style={{
+              width: 7,
+              height: 7,
+              borderRadius: '9999px',
+              background: '#10B981',
+              display: 'inline-block',
+            }}
+            animate={prefersReduced ? undefined : { scale: [1, 1.45, 1], opacity: [0.6, 1, 0.6] }}
+            transition={{ repeat: Infinity, duration: 1.5, ease: 'easeInOut' }}
+          />
+          Step {current.step} / 04
         </span>
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', position: 'relative' }}>
-        {steps.map((item, idx) => (
-          <div
-            key={item.step}
-            style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch' }}
-          >
-            <motion.div
-              initial={prefersReduced ? { opacity: 1 } : { opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{
-                duration: prefersReduced ? 0.01 : MOTION_DURATIONS.hero,
-                delay: prefersReduced ? 0 : idx * 0.1,
-                ease: MOTION_EASING.standard,
+      {/* Horizontal Dynamic Stepper Track */}
+      <div
+        style={{
+          position: 'relative',
+          display: 'grid',
+          gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+          gap: 8,
+          marginBottom: 16,
+        }}
+      >
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            top: 18,
+            left: '12%',
+            right: '12%',
+            height: 3,
+            background: '#E2E8F0',
+            borderRadius: 999,
+            zIndex: 0,
+          }}
+        >
+          <motion.div
+            style={{
+              height: '100%',
+              background: 'linear-gradient(90deg, #059669, #14B8A6)',
+              borderRadius: 999,
+              transformOrigin: 'left',
+            }}
+            animate={{ width: `${(activeIndex / (steps.length - 1)) * 100}%` }}
+            transition={{ duration: prefersReduced ? 0.01 : 0.45, ease: MOTION_EASING.standard }}
+          />
+        </div>
+
+        {steps.map((item, idx) => {
+          const isActive = idx === activeIndex;
+          const isDone = idx < activeIndex;
+          return (
+            <button
+              key={item.step}
+              type="button"
+              onClick={() => setActiveIndex(idx)}
+              style={{
+                position: 'relative',
+                zIndex: 1,
+                background: 'transparent',
+                border: 'none',
+                padding: '2px 4px',
+                cursor: 'pointer',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 6,
+                textAlign: 'center',
               }}
+            >
+              <motion.span
+                animate={{
+                  scale: isActive && !prefersReduced ? 1.12 : 1,
+                  backgroundColor: isActive ? '#0F766E' : isDone ? '#059669' : '#FFFFFF',
+                  color: isActive || isDone ? '#FFFFFF' : '#475569',
+                  borderColor: isActive ? '#0F766E' : isDone ? '#059669' : '#CBD5E1',
+                }}
+                transition={{ duration: 0.22 }}
+                className="mono"
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: '9999px',
+                  border: '2px solid',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '0.75rem',
+                  fontWeight: 700,
+                  boxShadow: isActive ? '0 0 0 4px rgba(20, 184, 166, 0.2)' : 'none',
+                }}
+              >
+                {isDone ? <Check size={15} strokeWidth={2.5} aria-hidden="true" /> : item.step}
+              </motion.span>
+              <span
+                style={{
+                  fontSize: '0.72rem',
+                  fontWeight: isActive ? 700 : 500,
+                  color: isActive ? '#0F172A' : '#64748B',
+                  lineHeight: 1.2,
+                }}
+              >
+                {item.title}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Animated Active Stage Spotlight */}
+      <div style={{ minHeight: 124 }}>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={current.step}
+            initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -10 }}
+            transition={{ duration: prefersReduced ? 0.01 : 0.28, ease: MOTION_EASING.standard }}
+            style={{
+              padding: '16px',
+              borderRadius: 'var(--radius-md)',
+              background: 'linear-gradient(135deg, #F0FDFA 0%, #F8FAFC 100%)',
+              border: '1px solid #99F6E4',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 8,
+            }}
+          >
+            <div
               style={{
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                gap: '12px',
-                padding: '12px 14px',
-                borderRadius: 'var(--radius-md)',
-                border: '1px solid var(--color-border)',
-                background: '#F8FAFC',
+                gap: 8,
+                flexWrap: 'wrap',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span
                   className="mono"
                   style={{
-                    width: 28,
-                    height: 28,
-                    borderRadius: '9999px',
-                    background: 'var(--color-nav-bg)',
-                    color: '#FFFFFF',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
                     fontSize: '0.75rem',
-                    fontWeight: 600,
-                    flexShrink: 0,
+                    fontWeight: 700,
+                    color: '#0F766E',
                   }}
                 >
-                  {item.step}
+                  STAGE {current.step}
                 </span>
-                <div>
-                  <div
-                    style={{ fontWeight: 600, fontSize: '0.875rem', color: 'var(--color-nav-bg)' }}
-                  >
-                    {item.title}
-                  </div>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>
-                    {item.detail}
-                  </div>
-                </div>
+                <span style={{ fontWeight: 700, fontSize: '0.95rem', color: '#0F172A' }}>
+                  {current.title}
+                </span>
               </div>
               <span
                 style={{
@@ -577,44 +691,21 @@ export function HeroWorkflowGraphic() {
                   fontWeight: 600,
                   padding: '3px 10px',
                   borderRadius: '9999px',
-                  background: item.badgeBg,
-                  color: item.badgeFg,
-                  whiteSpace: 'nowrap',
+                  background: current.badgeBg,
+                  color: current.badgeFg,
                 }}
               >
-                {item.badge}
+                {current.badge}
               </span>
-            </motion.div>
-
-            {idx < steps.length - 1 ? (
-              <div
-                aria-hidden="true"
-                style={{
-                  display: 'flex',
-                  justifyContent: 'center',
-                  height: 16,
-                  alignItems: 'center',
-                }}
-              >
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                  <motion.path
-                    d="M8 1V13M8 13L4 9M8 13L12 9"
-                    stroke="#0D9488"
-                    strokeWidth="1.75"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    initial={prefersReduced ? { pathLength: 1 } : { pathLength: 0.2, opacity: 0.5 }}
-                    animate={{ pathLength: 1, opacity: 1 }}
-                    transition={{
-                      duration: prefersReduced ? 0.01 : 0.45,
-                      delay: prefersReduced ? 0 : idx * 0.14 + 0.15,
-                    }}
-                  />
-                </svg>
-              </div>
-            ) : null}
-          </div>
-        ))}
+            </div>
+            <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#1E293B' }}>
+              {current.summary}
+            </div>
+            <div style={{ fontSize: '0.8125rem', color: '#475569', lineHeight: 1.45 }}>
+              {current.detail}
+            </div>
+          </motion.div>
+        </AnimatePresence>
       </div>
     </div>
   );

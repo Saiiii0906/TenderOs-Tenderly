@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, ShieldCheck, X } from 'lucide-react';
 import { useAuth } from '../app/AuthContext';
 import { getRoleHomePath } from '../utilities/permissions';
@@ -8,6 +8,20 @@ import { IconButton } from '../components/ui';
 export function PublicShell() {
   const { user, activeRole, activeMembership } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const scrollToSection = (sectionId: string) => {
+    setMobileMenuOpen(false);
+    if (location.pathname !== '/') {
+      navigate('/');
+      window.setTimeout(() => {
+        document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+      }, 120);
+      return;
+    }
+    document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+  };
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -56,35 +70,26 @@ export function PublicShell() {
               <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
                 <NavLink
                   to="/tenders"
-                  style={({ isActive }) => ({
-                    textDecoration: 'none',
-                    fontSize: '0.875rem',
-                    fontWeight: isActive ? 600 : 500,
-                    color: isActive ? 'var(--color-primary)' : 'var(--color-text-secondary)',
-                  })}
+                  className={({ isActive }) =>
+                    `t-nav-link ${isActive ? 't-nav-link--active' : ''}`
+                  }
                 >
                   Browse Tenders
                 </NavLink>
-                <a
-                  href="/#workflow"
-                  style={{
-                    textDecoration: 'none',
-                    fontSize: '0.875rem',
-                    color: 'var(--color-text-secondary)',
-                  }}
+                <button
+                  type="button"
+                  onClick={() => scrollToSection('workflow')}
+                  className="t-nav-link"
                 >
                   How It Works
-                </a>
-                <a
-                  href="/#capabilities"
-                  style={{
-                    textDecoration: 'none',
-                    fontSize: '0.875rem',
-                    color: 'var(--color-text-secondary)',
-                  }}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollToSection('capabilities')}
+                  className="t-nav-link"
                 >
                   Capabilities
-                </a>
+                </button>
               </div>
             </nav>
           </div>
@@ -219,17 +224,12 @@ export function PublicShell() {
             </Link>
             <button
               type="button"
+              className="t-btn t-btn--sm"
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
               style={{
-                minHeight: 36,
-                padding: '6px 14px',
-                borderRadius: 'var(--radius-md)',
                 border: '1px solid #334155',
                 background: '#1E293B',
                 color: '#F8FAFC',
-                fontSize: '0.8125rem',
-                fontWeight: 600,
-                cursor: 'pointer',
               }}
             >
               Back to top
