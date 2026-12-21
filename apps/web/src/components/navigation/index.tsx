@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import type { Membership, RoleType, User } from '../../types/domain';
+import { ThemeToggle } from '../../app/ThemeContext';
 import { IconButton } from '../ui';
 
 export interface TabItem {
@@ -509,6 +510,7 @@ export function Topbar({
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         {extraAction}
+        <ThemeToggle />
         <Link
           to="/notifications"
           aria-label={`Notifications (${unreadCount} unread)`}

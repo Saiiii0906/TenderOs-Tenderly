@@ -162,7 +162,7 @@ describe('Phase 4 Integration Workflows', () => {
 
   it('enforces Platform Admin Blindness across UI and data queries', async () => {
     renderAtRoute('/login');
-    await signInAsPersona(/Platform Admin \[Blind\] \(Jordan Hayes\)/i);
+    await signInAsPersona(/Platform Admin \(Jordan Hayes\)/i);
 
     await waitFor(() => {
       expect(screen.getByText(/Platform Administrator Governance Console/i)).toBeInTheDocument();

@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from './app/AuthContext';
+import { ThemeProvider } from './app/ThemeContext';
 import { ErrorBoundary } from './app/ErrorBoundary';
 import { TenderlyMotionProvider } from './components/motion/MotionPrimitives';
 import { Skeleton } from './components/feedback';
@@ -239,9 +240,11 @@ export function AppProviders({
   return (
     <ErrorBoundary>
       <QueryClientProvider client={client}>
-        <TenderlyMotionProvider>
-          <AuthProvider>{children}</AuthProvider>
-        </TenderlyMotionProvider>
+        <ThemeProvider>
+          <TenderlyMotionProvider>
+            <AuthProvider>{children}</AuthProvider>
+          </TenderlyMotionProvider>
+        </ThemeProvider>
       </QueryClientProvider>
     </ErrorBoundary>
   );

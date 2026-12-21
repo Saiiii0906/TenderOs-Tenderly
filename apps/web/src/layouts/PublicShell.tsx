@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, ShieldCheck, X } from 'lucide-react';
 import { useAuth } from '../app/AuthContext';
+import { ThemeToggle } from '../app/ThemeContext';
 import { getRoleHomePath } from '../utilities/permissions';
 import { IconButton } from '../components/ui';
 
@@ -57,7 +58,7 @@ export function PublicShell() {
                 alignItems: 'center',
                 gap: 8,
                 textDecoration: 'none',
-                color: 'var(--color-nav-bg)',
+                color: 'var(--color-text-primary)',
                 fontWeight: 700,
                 fontSize: '1.125rem',
               }}
@@ -96,6 +97,7 @@ export function PublicShell() {
 
           <div className="t-sidebar-desktop">
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <ThemeToggle />
               {user ? (
                 <Link
                   to={getRoleHomePath(activeRole, activeMembership?.orgType ?? null)}
@@ -116,7 +118,8 @@ export function PublicShell() {
             </div>
           </div>
 
-          <div className="mobile-menu-trigger">
+          <div className="mobile-menu-trigger" style={{ gap: 8, alignItems: 'center' }}>
+            <ThemeToggle />
             <IconButton
               label={mobileMenuOpen ? 'Close public menu' : 'Open public menu'}
               icon={mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
@@ -130,7 +133,7 @@ export function PublicShell() {
             style={{
               padding: '12px 20px 18px',
               borderTop: '1px solid var(--color-border)',
-              background: '#FFFFFF',
+              background: 'var(--color-surface)',
             }}
           >
             <div className="stack-sm">
