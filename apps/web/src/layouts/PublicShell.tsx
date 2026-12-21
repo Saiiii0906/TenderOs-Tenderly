@@ -168,8 +168,9 @@ export function PublicShell() {
         style={{
           background: 'var(--color-nav-bg)',
           color: '#CBD5E1',
-          padding: '28px 20px',
+          padding: '24px 20px',
           marginTop: 48,
+          borderTop: '1px solid #1E293B',
         }}
       >
         <div
@@ -181,20 +182,47 @@ export function PublicShell() {
             justifyContent: 'space-between',
             alignItems: 'center',
             gap: 16,
-            fontSize: '0.8125rem',
           }}
         >
-          <div>
-            <strong style={{ color: '#FFFFFF' }}>Tenderly</strong> — Enterprise &amp; Public
-            Procurement Platform.
-          </div>
-          <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
+          <Link
+            to="/"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              textDecoration: 'none',
+              color: '#FFFFFF',
+              fontFamily: 'var(--font-heading)',
+              fontWeight: 700,
+              fontSize: '1.125rem',
+              letterSpacing: '-0.01em',
+            }}
+          >
+            <ShieldCheck size={22} color="#14B8A6" aria-hidden="true" />
+            <span>Tenderly</span>
+          </Link>
+
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: 20,
+              alignItems: 'center',
+              fontSize: '0.875rem',
+            }}
+          >
+            <Link to="/tenders" style={{ color: '#CBD5E1', textDecoration: 'none', fontWeight: 500 }}>
+              Browse Tenders
+            </Link>
+            <Link to="/login" style={{ color: '#CBD5E1', textDecoration: 'none', fontWeight: 500 }}>
+              Sign In
+            </Link>
             <button
               type="button"
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
               style={{
                 minHeight: 36,
-                padding: '6px 12px',
+                padding: '6px 14px',
                 borderRadius: 'var(--radius-md)',
                 border: '1px solid #334155',
                 background: '#1E293B',
