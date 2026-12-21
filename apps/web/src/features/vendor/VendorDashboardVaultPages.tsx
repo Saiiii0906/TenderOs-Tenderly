@@ -274,13 +274,13 @@ export function VendorVaultAndProfilePage({
         <div className="grid-2">
           <div className="card card-padded stack-md">
             <h2 style={{ fontSize: '1.05rem', fontWeight: 600 }}>Compliance Document Vault</h2>
-            <InlineAlert tone="info" title="Mock Upload Lifecycle">
-              Include &ldquo;quarantine&rdquo; or &ldquo;reject&rdquo; in a filename to preview
-              Quarantined/Rejected states; normal PDF/DOCX/XLSX/CSV files under 25 MB scan cleanly
-              to AVAILABLE.
-            </InlineAlert>
+            {apiClient.isMockMode ? (
+              <InlineAlert tone="info" title="Document Upload">
+                PDF, DOCX, XLSX, and CSV files under 25 MB are scanned before becoming AVAILABLE.
+              </InlineAlert>
+            ) : null}
             <FileUploader
-              label="Upload Compliance Certificate (Mock S3 Direct PUT)"
+              label="Upload Compliance Certificate"
               onSelectFile={(f) => void handleSelectFile(f)}
               error={uploadError ?? undefined}
             />

@@ -267,7 +267,7 @@ function TenderWizardForm({ existingTender }: { existingTender?: Tender }) {
       setActiveAiJobId(job.id);
     } catch (err) {
       notify(
-        err instanceof Error ? err.message : 'AI Extraction unavailable until Phase 8.',
+        err instanceof Error ? err.message : 'AI Extraction unavailable.',
         'info',
       );
     }

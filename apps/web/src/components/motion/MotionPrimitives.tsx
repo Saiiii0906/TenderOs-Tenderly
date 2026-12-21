@@ -201,6 +201,167 @@ export function AiProcessingIndicator({
 }
 
 /**
+ * Scroll-triggered section reveal for landing and multi-section pages.
+ */
+export function ScrollReveal({
+  children,
+  className = '',
+  delay = 0,
+}: {
+  children: ReactNode;
+  className?: string;
+  delay?: number;
+}) {
+  const prefersReduced = useReducedMotion();
+  return (
+    <motion.div
+      className={className}
+      initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 14 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.15 }}
+      transition={{
+        duration: prefersReduced ? 0.01 : MOTION_DURATIONS.hero,
+        delay: prefersReduced ? 0 : delay,
+        ease: MOTION_EASING.standard,
+      }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/**
+ * Subtle elevation micro-interaction for cards and interactive panels.
+ */
+export function HoverCard({
+  children,
+  className = '',
+  style,
+}: {
+  children: ReactNode;
+  className?: string;
+  style?: React.CSSProperties;
+}) {
+  const prefersReduced = useReducedMotion();
+  return (
+    <motion.div
+      className={className}
+      style={style}
+      whileHover={prefersReduced ? undefined : { y: -3, transition: { duration: 0.18 } }}
+      transition={{ duration: 0.18, ease: MOTION_EASING.standard }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/**
+ * Animated atmospheric hero backdrop using generated /hero-bg.jpg,
+ * slow Ken Burns drift, dark navy/teal scrim, and subtle pulsing SVG network nodes.
+ */
+export function HeroBackdropMotion() {
+  const prefersReduced = useReducedMotion();
+  return (
+    <div
+      aria-hidden="true"
+      style={{
+        position: 'absolute',
+        inset: 0,
+        overflow: 'hidden',
+        zIndex: 0,
+        backgroundColor: '#0F172A',
+      }}
+    >
+      <motion.img
+        src="/hero-bg.jpg"
+        alt=""
+        style={{
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover',
+          objectPosition: 'center right',
+          opacity: 0.55,
+          willChange: 'transform',
+        }}
+        animate={
+          prefersReduced
+            ? undefined
+            : {
+                scale: [1, 1.045, 1],
+                x: [0, -8, 0],
+              }
+        }
+        transition={
+          prefersReduced
+            ? undefined
+            : {
+                repeat: Infinity,
+                duration: 22,
+                ease: 'easeInOut',
+              }
+        }
+      />
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          background:
+            'linear-gradient(125deg, rgba(15, 23, 42, 0.94) 0%, rgba(15, 23, 42, 0.82) 52%, rgba(15, 118, 110, 0.34) 100%)',
+        }}
+      />
+      <svg
+        viewBox="0 0 1200 500"
+        fill="none"
+        preserveAspectRatio="xMidYMid slice"
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          opacity: 0.32,
+          pointerEvents: 'none',
+        }}
+      >
+        <motion.circle
+          cx="220"
+          cy="120"
+          r="3"
+          fill="#2DD4BF"
+          animate={prefersReduced ? undefined : { opacity: [0.3, 1, 0.3], r: [2.5, 4, 2.5] }}
+          transition={{ repeat: Infinity, duration: 4.5, ease: 'easeInOut' }}
+        />
+        <motion.circle
+          cx="610"
+          cy="85"
+          r="3"
+          fill="#5EEAD4"
+          animate={prefersReduced ? undefined : { opacity: [0.25, 0.95, 0.25], r: [2, 3.8, 2] }}
+          transition={{ repeat: Infinity, duration: 5.5, delay: 1.1, ease: 'easeInOut' }}
+        />
+        <motion.circle
+          cx="980"
+          cy="390"
+          r="3.5"
+          fill="#14B8A6"
+          animate={prefersReduced ? undefined : { opacity: [0.3, 1, 0.3], r: [2.5, 4.5, 2.5] }}
+          transition={{ repeat: Infinity, duration: 6, delay: 0.6, ease: 'easeInOut' }}
+        />
+        <motion.path
+          d="M220 120 L610 85 L980 390"
+          stroke="#14B8A6"
+          strokeOpacity="0.28"
+          strokeWidth="1"
+          strokeDasharray="6 6"
+          initial={prefersReduced ? undefined : { pathLength: 0.2 }}
+          animate={prefersReduced ? undefined : { pathLength: 1 }}
+          transition={{ duration: 2.2, ease: 'easeOut' }}
+        />
+      </svg>
+    </div>
+  );
+}
+
+/**
  * Lightweight animated SVG + Motion procurement workflow visual for the Public Landing Page.
  * Keeps all text crisp and readable, respects prefers-reduced-motion.
  */

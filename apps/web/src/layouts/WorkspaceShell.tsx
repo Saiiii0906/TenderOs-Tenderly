@@ -222,26 +222,23 @@ export function WorkspaceShell() {
           }
         />
 
-        {/* Adapter Status Ribbon (Mock Simulator vs Live Phase 5 Backend) */}
-        <div
-          style={{
-            background: '#F1F5F9',
-            borderBottom: '1px solid var(--color-border)',
-            padding: '6px 20px',
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 8,
-            fontSize: '0.75rem',
-          }}
-        >
-          <span className="mono" style={{ color: 'var(--color-text-secondary)' }}>
-            {apiClient.isMockMode
-              ? 'DEV MOCK ADAPTER ACTIVE — Synthetic data only • Backend auth & S3 enforced in Phase 5+'
-              : 'LIVE BACKEND CONNECTED (/api/v1) — Phase 8 AI Document Intelligence Active (Human Review Required)'}
-          </span>
-          {apiClient.isMockMode ? (
+        {apiClient.isMockMode ? (
+          <div
+            style={{
+              background: '#F1F5F9',
+              borderBottom: '1px solid var(--color-border)',
+              padding: '6px 20px',
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
+              fontSize: '0.75rem',
+            }}
+          >
+            <span className="mono" style={{ color: 'var(--color-text-secondary)' }}>
+              Demo Mode
+            </span>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               <span style={{ fontWeight: 600 }}>API Scenario:</span>
               <select
@@ -266,8 +263,8 @@ export function WorkspaceShell() {
                 <option value="SERVER_ERROR">500 Server Error</option>
               </select>
             </label>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
 
         <main
           id="main-content"

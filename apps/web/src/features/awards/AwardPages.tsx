@@ -10,7 +10,12 @@ import {
   formatDecimalScore,
   formatUtcTimestamp,
 } from '../../utilities/formatters';
-import { PageTransition } from '../../components/motion/MotionPrimitives';
+import {
+  HoverCard,
+  PageTransition,
+  StaggerContainer,
+  StaggerItem,
+} from '../../components/motion/MotionPrimitives';
 import {
   Button,
   Select,
@@ -50,36 +55,39 @@ export function BuyerAwardsOverviewPage() {
             description="Complete evaluation on a tender to initiate award."
           />
         ) : (
-          <div className="stack-sm">
+          <StaggerContainer className="stack-sm">
             {relevant.map((t) => (
-              <div
-                key={t.id}
-                className="card card-padded"
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: 12,
-                }}
-              >
-                <div>
-                  <div className="row-wrap">
-                    <span className="mono" style={{ fontWeight: 700 }}>
-                      {t.referenceCode}
-                    </span>
-                    <StatusBadge label={t.status} tone={tenderStatusTone(t.status)} />
+              <StaggerItem key={t.id}>
+                <HoverCard>
+                  <div
+                    className="card card-padded"
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: 12,
+                    }}
+                  >
+                    <div>
+                      <div className="row-wrap">
+                        <span className="mono" style={{ fontWeight: 700 }}>
+                          {t.referenceCode}
+                        </span>
+                        <StatusBadge label={t.status} tone={tenderStatusTone(t.status)} />
+                      </div>
+                      <div style={{ fontWeight: 600, marginTop: 4 }}>{t.title}</div>
+                    </div>
+                    <Link
+                      to={`/buyer/tenders/${t.id}/award`}
+                      className="t-btn t-btn--primary t-btn--sm"
+                    >
+                      Open Award Workflow
+                    </Link>
                   </div>
-                  <div style={{ fontWeight: 600, marginTop: 4 }}>{t.title}</div>
-                </div>
-                <Link
-                  to={`/buyer/tenders/${t.id}/award`}
-                  className="t-btn t-btn--primary t-btn--sm"
-                >
-                  Open Award Workflow
-                </Link>
-              </div>
+                </HoverCard>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerContainer>
         )}
       </div>
     </PageTransition>

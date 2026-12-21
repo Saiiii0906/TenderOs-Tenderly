@@ -6,6 +6,7 @@ import { apiClient } from '../../services/apiClient';
 import { useAuth } from '../../app/AuthContext';
 import { formatCountdown, formatUtcTimestamp } from '../../utilities/formatters';
 import {
+  HoverCard,
   PageTransition,
   StaggerContainer,
   StaggerItem,
@@ -260,32 +261,34 @@ export function BuyerDashboardPage({ tableOnly = false }: { tableOnly?: boolean 
                 { label: 'Total Org Tenders', value: allList.length, tone: 'info' as const },
               ].map((kpi) => (
                 <StaggerItem key={kpi.label}>
-                  <div className="card card-padded stack-sm">
-                    <span
-                      style={{
-                        fontSize: '0.8125rem',
-                        color: 'var(--color-text-secondary)',
-                        fontWeight: 500,
-                      }}
-                    >
-                      {kpi.label}
-                    </span>
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                      }}
-                    >
+                  <HoverCard>
+                    <div className="card card-padded stack-sm">
                       <span
-                        className="tabular-nums"
-                        style={{ fontSize: '1.5rem', fontWeight: 700 }}
+                        style={{
+                          fontSize: '0.8125rem',
+                          color: 'var(--color-text-secondary)',
+                          fontWeight: 500,
+                        }}
                       >
-                        {kpi.value}
+                        {kpi.label}
                       </span>
-                      <StatusBadge label={kpi.label.split(' ')[0] ?? ''} tone={kpi.tone} />
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                        }}
+                      >
+                        <span
+                          className="tabular-nums"
+                          style={{ fontSize: '1.5rem', fontWeight: 700 }}
+                        >
+                          {kpi.value}
+                        </span>
+                        <StatusBadge label={kpi.label.split(' ')[0] ?? ''} tone={kpi.tone} />
+                      </div>
                     </div>
-                  </div>
+                  </HoverCard>
                 </StaggerItem>
               ))}
             </div>

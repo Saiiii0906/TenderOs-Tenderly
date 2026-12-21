@@ -3,7 +3,6 @@ import { Link, NavLink, Outlet } from 'react-router-dom';
 import { Menu, ShieldCheck, X } from 'lucide-react';
 import { useAuth } from '../app/AuthContext';
 import { getRoleHomePath } from '../utilities/permissions';
-import { isHttpApiMode } from '../services/apiClient';
 import { IconButton } from '../components/ui';
 
 export function PublicShell() {
@@ -190,11 +189,6 @@ export function PublicShell() {
             Procurement Platform. AI assists, humans decide.
           </div>
           <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-            <span className="mono" style={{ fontSize: '0.75rem', color: '#5EEAD4' }}>
-              {isHttpApiMode()
-                ? 'Live Backend Mode (/api/v1)'
-                : 'Phase 4 Frontend • Development Mock Mode'}
-            </span>
             <button
               type="button"
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}

@@ -272,7 +272,7 @@ export function Sidebar({
           <div style={{ color: '#94A3B8', marginTop: 2 }}>
             {isBlindAdmin
               ? 'Zero access to private drafts or bids'
-              : 'Dev Mock Mode • API Contract v1'}
+              : 'Encrypted Document Vault'}
           </div>
         </div>
       ) : null}

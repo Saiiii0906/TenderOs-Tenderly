@@ -86,15 +86,11 @@ export function LoginPage() {
             </span>
           </div>
           <p style={{ fontSize: '0.875rem', color: '#CBD5E1' }}>
-            {apiClient.isMockMode
-              ? 'Development-only mock authentication simulates role-based access control.'
-              : 'Live NestJS API authentication with Argon2id hashing, HttpOnly cookies, CSRF tokens, and strict tenant isolation.'}
+            Role-based access control with strict tenant isolation and sealed bid protection.
           </p>
           <div className="stack-sm" style={{ marginTop: 8 }}>
             <div style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#5EEAD4' }}>
-              {apiClient.isMockMode
-                ? 'Quick-Fill Development Persona:'
-                : 'Seeded Workspace Accounts:'}
+              Quick Sign-In Personas:
             </div>
             {DEV_PERSONAS.map((p) => (
               <button
@@ -130,7 +126,7 @@ export function LoginPage() {
           <div>
             <h1 className="page-title">Sign In to Tenderly</h1>
             <p className="page-subtitle">
-              Development-only mock sign-in (never enter real passwords).
+              Sign in with your organization credentials.
             </p>
           </div>
 
@@ -150,7 +146,7 @@ export function LoginPage() {
                 onChange={(e) => setEmail(e.target.value)}
               />
               <TextInput
-                label="Password (Mock Placeholder)"
+                label="Password"
                 type="password"
                 required
                 value={password}
@@ -208,9 +204,8 @@ export function LoginPage() {
               ) : null}
               {resetSent ? (
                 <InlineAlert tone="success" title="Reset Instructions Dispatched">
-                  {apiClient.isMockMode
-                    ? 'Mock mode: in production, a short-lived reset link is sent via Amazon SES.'
-                    : 'If an active account matches that email, reset instructions were sent to local Mailpit SMTP.'}
+                  If an active account matches that email, password reset instructions have been
+                  dispatched.
                 </InlineAlert>
               ) : null}
               <div className="row-wrap">

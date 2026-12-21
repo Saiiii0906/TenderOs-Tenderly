@@ -3,7 +3,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../services/apiClient';
 import { useAuth } from '../../app/AuthContext';
 import { formatUtcTimestamp } from '../../utilities/formatters';
-import { PageTransition } from '../../components/motion/MotionPrimitives';
+import {
+  HoverCard,
+  PageTransition,
+  StaggerContainer,
+  StaggerItem,
+} from '../../components/motion/MotionPrimitives';
 import { Button, StatusBadge } from '../../components/ui';
 import { EmptyState } from '../../components/feedback';
 
@@ -38,22 +43,23 @@ export function NotificationsPage() {
             description="No pending procurement notifications for this user."
           />
         ) : (
-          <div className="stack-sm">
+          <StaggerContainer className="stack-sm">
             {items.map((n) => (
-              <div
-                key={n.id}
-                className="card card-padded"
-                style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: 12,
-                  borderLeft: n.readAt
-                    ? '3px solid var(--color-border)'
-                    : '3px solid var(--color-accent)',
-                }}
-              >
+              <StaggerItem key={n.id}>
+                <HoverCard>
+                  <div
+                    className="card card-padded"
+                    style={{
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: 12,
+                      borderLeft: n.readAt
+                        ? '3px solid var(--color-border)'
+                        : '3px solid var(--color-accent)',
+                    }}
+                  >
                 <div className="stack-sm">
                   <div className="row-wrap">
                     <span style={{ fontWeight: 600 }}>{n.title}</span>
@@ -83,10 +89,12 @@ export function NotificationsPage() {
                       Mark Read
                     </Button>
                   ) : null}
-                </div>
-              </div>
+                    </div>
+                  </div>
+                </HoverCard>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerContainer>
         )}
       </div>
     </PageTransition>

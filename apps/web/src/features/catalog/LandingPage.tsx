@@ -1,11 +1,14 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, CheckCircle2, FileCheck2, Lock, Sparkles } from 'lucide-react';
+import { ArrowRight, CheckCircle2, FileCheck2, Lock, Shield, Sparkles } from 'lucide-react';
 import { apiClient } from '../../services/apiClient';
 import { formatUtcTimestamp } from '../../utilities/formatters';
 import {
+  HeroBackdropMotion,
   HeroWorkflowGraphic,
+  HoverCard,
   PageTransition,
+  ScrollReveal,
   StaggerContainer,
   StaggerItem,
 } from '../../components/motion/MotionPrimitives';
@@ -28,16 +31,22 @@ export function LandingPage() {
     <PageTransition>
       <section
         style={{
-          padding: '48px 20px 36px',
-          maxWidth: 1320,
-          margin: '0 auto',
+          position: 'relative',
+          overflow: 'hidden',
+          padding: '64px 20px 56px',
+          borderBottom: '1px solid #1E293B',
         }}
       >
+        <HeroBackdropMotion />
         <div
           style={{
+            position: 'relative',
+            zIndex: 1,
+            maxWidth: 1320,
+            margin: '0 auto',
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-            gap: 32,
+            gap: 36,
             alignItems: 'center',
           }}
         >
@@ -48,38 +57,55 @@ export function LandingPage() {
                 alignSelf: 'flex-start',
                 fontSize: '0.75rem',
                 fontWeight: 600,
-                padding: '4px 10px',
+                padding: '5px 12px',
                 borderRadius: '9999px',
-                background: '#CCFBF1',
-                color: '#0F766E',
+                background: 'rgba(20, 184, 166, 0.16)',
+                border: '1px solid rgba(94, 234, 212, 0.35)',
+                color: '#5EEAD4',
               }}
             >
-              Multi-Organization eProcurement • AI Assists, Humans Decide
+              Enterprise eProcurement Platform
             </span>
             <h1
               style={{
-                fontSize: 'clamp(1.75rem, 3.2vw, 2.5rem)',
-                lineHeight: 1.15,
+                fontSize: 'clamp(1.85rem, 3.4vw, 2.75rem)',
+                lineHeight: 1.12,
                 fontWeight: 700,
-                color: 'var(--color-nav-bg)',
+                color: '#FFFFFF',
+                letterSpacing: '-0.02em',
               }}
             >
-              Transparent Enterprise & Public Procurement Without the Paperwork Hangover
+              Transparent Enterprise & Public Procurement
             </h1>
-            <p style={{ fontSize: '1rem', color: 'var(--color-text-secondary)', maxWidth: 600 }}>
+            <p style={{ fontSize: '1.05rem', color: '#CBD5E1', maxWidth: 580, lineHeight: 1.6 }}>
               Publish versioned tenders, enforce server-authoritative deadlines, isolate
               Two-Envelope proposals until opening, and accelerate compliance checks with
               evidence-linked AI.
             </p>
-            <div className="row-wrap" style={{ paddingTop: 4 }}>
+            <div className="row-wrap" style={{ paddingTop: 6 }}>
               <Link to="/tenders" className="t-btn t-btn--primary">
                 <span>Browse Open Tenders</span>
                 <ArrowRight size={16} aria-hidden="true" />
               </Link>
-              <Link to="/register" className="t-btn t-btn--secondary">
+              <Link
+                to="/register"
+                className="t-btn"
+                style={{
+                  background: 'rgba(255, 255, 255, 0.1)',
+                  color: '#FFFFFF',
+                  borderColor: 'rgba(255, 255, 255, 0.25)',
+                }}
+              >
                 Register Organization
               </Link>
-              <Link to="/login" className="t-btn t-btn--ghost">
+              <Link
+                to="/login"
+                className="t-btn"
+                style={{
+                  background: 'transparent',
+                  color: '#E2E8F0',
+                }}
+              >
                 Sign In
               </Link>
             </div>
@@ -92,122 +118,167 @@ export function LandingPage() {
       <section
         id="workflow"
         style={{
-          padding: '28px 20px',
+          padding: '40px 20px 28px',
           maxWidth: 1320,
           margin: '0 auto',
         }}
       >
-        <h2 style={{ fontSize: '1.25rem', fontWeight: 600, marginBottom: 16 }}>
-          How Tenderly Protects Procurement Integrity
-        </h2>
-        <StaggerContainer>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
-              gap: 16,
-            }}
-          >
-            {[
-              {
-                icon: <Lock size={20} color="#0F766E" aria-hidden="true" />,
-                title: 'Two-Envelope Sealing',
-                desc: 'Cover 1 technical proposals are evaluated before Cover 2 financial quotes unlock.',
-              },
-              {
-                icon: <CheckCircle2 size={20} color="#0F766E" aria-hidden="true" />,
-                title: 'COI & Separation of Duties',
-                desc: 'Evaluators attest independence prior to viewing bids; Platform Admins remain blind.',
-              },
-              {
-                icon: <Sparkles size={20} color="#0F766E" aria-hidden="true" />,
-                title: 'Evidence-Linked AI',
-                desc: 'Summarizes RFPs and extracts eligibility criteria with exact page citations & human review.',
-              },
-              {
-                icon: <FileCheck2 size={20} color="#0F766E" aria-hidden="true" />,
-                title: 'Immutable Audit & Receipts',
-                desc: 'Every submission, 72h amendment, and award sign-off writes append-only audit proof.',
-              },
-            ].map((card) => (
-              <StaggerItem key={card.title}>
-                <div className="card card-padded stack-sm" style={{ height: '100%' }}>
-                  {card.icon}
-                  <h3 style={{ fontSize: '1rem', fontWeight: 600 }}>{card.title}</h3>
-                  <p style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>
-                    {card.desc}
-                  </p>
-                </div>
-              </StaggerItem>
-            ))}
-          </div>
-        </StaggerContainer>
+        <ScrollReveal>
+          <h2 style={{ fontSize: '1.25rem', fontWeight: 600, marginBottom: 16 }}>
+            How Tenderly Protects Procurement Integrity
+          </h2>
+          <StaggerContainer>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
+                gap: 16,
+              }}
+            >
+              {[
+                {
+                  icon: <Lock size={20} color="#0F766E" aria-hidden="true" />,
+                  title: 'Two-Envelope Sealing',
+                  desc: 'Cover 1 technical proposals are evaluated before Cover 2 financial quotes unlock.',
+                },
+                {
+                  icon: <CheckCircle2 size={20} color="#0F766E" aria-hidden="true" />,
+                  title: 'COI & Separation of Duties',
+                  desc: 'Evaluators attest independence prior to viewing bids; Platform Admins remain blind.',
+                },
+                {
+                  icon: <Sparkles size={20} color="#0F766E" aria-hidden="true" />,
+                  title: 'Evidence-Linked AI',
+                  desc: 'Summarizes RFPs and extracts eligibility criteria with exact page citations & human review.',
+                },
+                {
+                  icon: <FileCheck2 size={20} color="#0F766E" aria-hidden="true" />,
+                  title: 'Immutable Audit & Receipts',
+                  desc: 'Every submission, 72h amendment, and award sign-off writes append-only audit proof.',
+                },
+              ].map((card) => (
+                <StaggerItem key={card.title}>
+                  <HoverCard style={{ height: '100%' }}>
+                    <div className="card card-padded stack-sm" style={{ height: '100%' }}>
+                      {card.icon}
+                      <h3 style={{ fontSize: '1rem', fontWeight: 600 }}>{card.title}</h3>
+                      <p style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>
+                        {card.desc}
+                      </p>
+                    </div>
+                  </HoverCard>
+                </StaggerItem>
+              ))}
+            </div>
+          </StaggerContainer>
+        </ScrollReveal>
       </section>
 
       <section
         id="capabilities"
         style={{
-          padding: '24px 20px',
+          padding: '20px 20px 24px',
           maxWidth: 1320,
           margin: '0 auto',
         }}
       >
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: 14,
-            gap: 12,
-            flexWrap: 'wrap',
-          }}
-        >
-          <h2 style={{ fontSize: '1.25rem', fontWeight: 600 }}>Recent Public Opportunities</h2>
-          <Link to="/tenders" style={{ fontWeight: 600, fontSize: '0.875rem' }}>
-            View All Tenders →
-          </Link>
-        </div>
+        <ScrollReveal delay={0.05}>
+          <div
+            className="card card-padded"
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+              gap: 16,
+              background: '#F8FAFC',
+            }}
+          >
+            {[
+              { label: 'Evaluation Models', value: 'L1 & QCBS' },
+              { label: 'Amendment Notice', value: '72h Auto-Extension' },
+              { label: 'Document Security', value: 'Private S3 + Scan' },
+              { label: 'AI Governance', value: 'Human-Verified Only' },
+            ].map((item) => (
+              <div key={item.label} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <Shield size={18} color="#0F766E" aria-hidden="true" />
+                <div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>
+                    {item.label}
+                  </div>
+                  <div style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--color-nav-bg)' }}>
+                    {item.value}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </ScrollReveal>
+      </section>
 
-        <div className="t-table-wrap">
-          <table className="t-table">
-            <thead>
-              <tr>
-                <th scope="col">Reference</th>
-                <th scope="col">Title</th>
-                <th scope="col">Issuing Organization</th>
-                <th scope="col">Category</th>
-                <th scope="col">Deadline (UTC)</th>
-                <th scope="col">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {isLoading ? (
+      <section
+        style={{
+          padding: '20px 20px 24px',
+          maxWidth: 1320,
+          margin: '0 auto',
+        }}
+      >
+        <ScrollReveal delay={0.08}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginBottom: 14,
+              gap: 12,
+              flexWrap: 'wrap',
+            }}
+          >
+            <h2 style={{ fontSize: '1.25rem', fontWeight: 600 }}>Recent Public Opportunities</h2>
+            <Link to="/tenders" style={{ fontWeight: 600, fontSize: '0.875rem' }}>
+              View All Tenders →
+            </Link>
+          </div>
+
+          <div className="t-table-wrap">
+            <table className="t-table">
+              <thead>
                 <tr>
-                  <td colSpan={6}>
-                    <Skeleton height={36} />
-                  </td>
+                  <th scope="col">Reference</th>
+                  <th scope="col">Title</th>
+                  <th scope="col">Issuing Organization</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Deadline (UTC)</th>
+                  <th scope="col">Status</th>
                 </tr>
-              ) : (
-                (data?.data ?? []).map((t) => (
-                  <tr key={t.id}>
-                    <td className="mono">
-                      <Link to={`/tenders/${t.id}`} style={{ fontWeight: 600 }}>
-                        {t.referenceCode}
-                      </Link>
-                    </td>
-                    <td style={{ fontWeight: 600 }}>{t.title}</td>
-                    <td>{t.buyerOrgName}</td>
-                    <td>{t.category}</td>
-                    <td className="mono">{formatUtcTimestamp(t.submissionDeadlineUtc)}</td>
-                    <td>
-                      <StatusBadge label={t.status} tone={tenderStatusTone(t.status)} />
+              </thead>
+              <tbody>
+                {isLoading ? (
+                  <tr>
+                    <td colSpan={6}>
+                      <Skeleton height={36} />
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                ) : (
+                  (data?.data ?? []).map((t) => (
+                    <tr key={t.id}>
+                      <td className="mono">
+                        <Link to={`/tenders/${t.id}`} style={{ fontWeight: 600 }}>
+                          {t.referenceCode}
+                        </Link>
+                      </td>
+                      <td style={{ fontWeight: 600 }}>{t.title}</td>
+                      <td>{t.buyerOrgName}</td>
+                      <td>{t.category}</td>
+                      <td className="mono">{formatUtcTimestamp(t.submissionDeadlineUtc)}</td>
+                      <td>
+                        <StatusBadge label={t.status} tone={tenderStatusTone(t.status)} />
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </ScrollReveal>
       </section>
     </PageTransition>
   );
