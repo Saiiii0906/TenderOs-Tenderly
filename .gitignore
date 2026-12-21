@@ -1,0 +1,7 @@
+# Secrets and local environment overrides
+.env
+.env.*
+!.env.example
+
+# macOS Finder metadata
+.DS_Store
