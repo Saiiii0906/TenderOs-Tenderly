@@ -1,8 +1,8 @@
-# Tenderly API (`@tenderly/api`) — Phases 5–7 Implementation
+# Tenderly API (`@tenderly/api`) — Phases 5–8 Implementation
 
-NestJS 11 (`@nestjs/common` ^11.1.0), TypeScript strict mode, PostgreSQL 16 + Prisma 6 ORM, MinIO/S3 private object storage with staging-to-clean version pinning, and Mailpit SMTP adapter under global prefix `/api/v1`.
+NestJS 11 (`@nestjs/common` ^11.1.0), TypeScript strict mode, PostgreSQL 16 + Prisma 6 ORM, MinIO/S3 private object storage with staging-to-clean version pinning, Python AI worker integration (`services/ai-worker`), and Mailpit SMTP adapter under global prefix `/api/v1`.
 
-> **Boundary Notice:** Phases 5–7 implement authentication, multi-tenant RBAC + Platform Admin Blindness, tender lifecycle & 72h rule amendments, clarifications Q&A, malware-scanned version-pinned S3 storage (`staging/ -> clean/`), vendor sealed proposals & idempotent receipts, scheduled deadline closure automation, Cover 1/Cover 2 envelope opening gates, COI-gated evaluations (L1 / QCBS / HIGHEST_TECH), and Single/Dual-Approval awards. Python/OpenAI AI workers (Phase 8) remain cleanly deferred (`501 PHASE_NOT_IMPLEMENTED` in the HTTP frontend adapter).
+> **Boundary Notice:** Phases 5–8 implement authentication, multi-tenant RBAC + Platform Admin Blindness, tender lifecycle & 72h rule amendments, clarifications Q&A, malware-scanned version-pinned S3 storage (`staging/ -> clean/`), vendor sealed proposals & idempotent receipts, scheduled deadline closure automation, Cover 1/Cover 2 envelope opening gates, COI-gated evaluations (L1 / QCBS / HIGHEST_TECH), Single/Dual-Approval awards, and PostgreSQL-queued AI document intelligence (`TENDER_SUMMARY`, `ELIGIBILITY_EXTRACTION`, `PROPOSAL_COMPARISON`).
 
 ## Quick Start (Docker Compose)
 
@@ -17,6 +17,7 @@ docker compose --profile scanner up -d --build
 Services started by [docker-compose.yml](../../docker-compose.yml):
 - **Web SPA (`tenderly-web`):** `http://127.0.0.1:8081` (proxies `/api/` to `api:3000`)
 - **NestJS API (`tenderly-api`):** `http://127.0.0.1:3000/api/v1/health/ready`
+- **Python AI Worker (`tenderly-ai-worker`):** `http://127.0.0.1:8001/health/ready` (`AI_MODE=mock` by default in Compose)
 - **Swagger / OpenAPI (`SWAGGER_ENABLED=true`, non-production only):** `http://127.0.0.1:3000/api/v1/docs` (`docs-json` for raw OpenAPI JSON)
 - **PostgreSQL 16 (`tenderly-postgres`):** `127.0.0.1:5432` (creates `tenderly` and `tenderly_test` databases via `infra/postgres/init/01-init.sql`)
 - **MinIO (`tenderly-minio`):** S3 API `http://127.0.0.1:9000`, Console `http://127.0.0.1:9001`
@@ -46,7 +47,7 @@ npm run start:dev
 | `npm run test:all` | Runs unit, integration, and E2E Jest suites sequentially |
 | `npm run build` | Builds production bundle into `dist/` |
 
-## Implemented Modules (Phases 5–7)
+## Implemented Modules (Phases 5–8)
 
 - `ConfigModule`, `InfrastructureModule` (`PrismaService`, `TransactionService`, `OutboxService`, `S3StorageService`, `MailService`), `HealthModule`
 - `AuthModule`, `UsersModule`, `OrganizationsModule`, `VendorsModule`, `AdminTelemetryModule`, `AuditModule`, `NotificationsModule`
@@ -56,4 +57,5 @@ npm run start:dev
 - `EnvelopeOpeningModule` (`open-combined`, `open-technical`, `qualify-technical`, `open-financial` enforcing Cover 2 seal isolation)
 - `EvaluationsModule` (evaluator assignment, immutable COI declaration/recusal, immutable submitted decimal scoring, L1/QCBS/HIGHEST_TECH rankings)
 - `AwardsModule` (recommendation + override justification, `SINGLE_OFFICER` vs `DUAL_APPROVAL` SoD check, `AwardPublication`, revocation)
-- `OutboxWorkerModule` (scheduled `PUBLISHED -> SUBMISSION_CLOSED` transition, `document.scan.requested` worker, deduplicated notifications)
+- `AiJobsModule` (AI summary, eligibility extraction, and proposal comparison job queuing with daily org quotas, Cover 2 & COI gates, Platform Admin Blindness, and human review/override tracking)
+- `OutboxWorkerModule` (scheduled `PUBLISHED -> SUBMISSION_CLOSED` transition, `document.scan.requested` worker, `ai.job.completed` notifications, deduplicated notifications)

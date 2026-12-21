@@ -428,6 +428,7 @@ function TenderWizardForm({ existingTender }: { existingTender?: Tender }) {
               {activeAiJobId ? (
                 <AiJobPanel
                   jobId={activeAiJobId}
+                  onRetryJobCreated={(nextId) => setActiveAiJobId(nextId)}
                   onAcceptExtracted={(reqs) => {
                     setRequirements((prev) => [...prev, ...reqs]);
                     setDirty(true);

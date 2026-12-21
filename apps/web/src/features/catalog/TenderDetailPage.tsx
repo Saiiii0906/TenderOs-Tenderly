@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Sparkles } from 'lucide-react';
 import { apiClient } from '../../services/apiClient';
 import { useAuth } from '../../app/AuthContext';
 import { formatCurrencyDecimal, formatUtcTimestamp } from '../../utilities/formatters';
@@ -14,6 +15,7 @@ import {
 } from '../../components/data-display';
 import { InlineAlert, Skeleton } from '../../components/feedback';
 import { Breadcrumbs, Tabs } from '../../components/navigation';
+import { AiJobPanel } from '../ai/AiJobPanel';
 
 export function TenderDetailPage() {
   const { tenderId = '' } = useParams();
@@ -21,6 +23,7 @@ export function TenderDetailPage() {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState('overview');
   const [questionText, setQuestionText] = useState('');
+  const [summaryJobIdOverride, setSummaryJobIdOverride] = useState<string | null>(null);
 
   const {
     data: tender,
@@ -88,6 +91,24 @@ export function TenderDetailPage() {
     },
   });
 
+  const requestSummaryAi = useMutation({
+    mutationFn: () =>
+      apiClient.requestAiJob({
+        jobType: 'TENDER_SUMMARY',
+        tenderId,
+        tenderVersionNumber: tender!.currentVersion,
+        idempotencyKey: `summary-${tenderId}-v${tender!.currentVersion}-${Date.now()}`,
+      }),
+    onSuccess: (created) => {
+      setSummaryJobIdOverride(created.id);
+      notify('AI Tender Summary job queued.', 'info');
+      void queryClient.invalidateQueries({ queryKey: ['tender-ai-public', tenderId] });
+    },
+    onError: (err) => {
+      notify(err instanceof Error ? err.message : 'Unable to queue AI summary', 'error');
+    },
+  });
+
   if (isLoading) {
     return (
       <div style={{ maxWidth: 1320, margin: '0 auto', padding: 24 }} className="stack-md">
@@ -111,9 +132,30 @@ export function TenderDetailPage() {
     (j) =>
       j.jobType === 'TENDER_SUMMARY' &&
       j.status === 'COMPLETED' &&
+      (j.result?.reviewStatus === 'APPROVED' || j.result?.reviewStatus === 'OVERRIDDEN') &&
       j.tenderVersionNumber === tender.currentVersion &&
       j.result?.summaryPayload,
   );
+
+  const summaryJobsForVersion = aiJobs.filter(
+    (j) =>
+      j.jobType === 'TENDER_SUMMARY' &&
+      j.tenderVersionNumber === tender.currentVersion &&
+      !(
+        j.status === 'COMPLETED' &&
+        (j.result?.reviewStatus === 'APPROVED' || j.result?.reviewStatus === 'OVERRIDDEN')
+      ),
+  );
+  const activeSummaryJob = approvedSummary
+    ? undefined
+    : ((summaryJobIdOverride
+        ? summaryJobsForVersion.find((j) => j.id === summaryJobIdOverride)
+        : undefined) ??
+      summaryJobsForVersion.find((j) => j.status !== 'FAILED') ??
+      summaryJobsForVersion[0]);
+
+  const isOwningBuyerOfficer =
+    activeMembership?.organizationId === tender.buyerOrgId && activeRole === 'PROCUREMENT_OFFICER';
 
   const isVendor = activeMembership?.orgType === 'VENDOR';
   const applyHref = isVendor ? `/vendor/tenders/${tender.id}/proposal` : '/login';
@@ -455,6 +497,36 @@ export function TenderDetailPage() {
                 ]}
               />
             </div>
+
+            {isOwningBuyerOfficer &&
+            !approvedSummary &&
+            !activeSummaryJob &&
+            tender.status !== 'CANCELLED' ? (
+              <div className="card card-padded stack-sm">
+                <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>
+                  AI Tender Summarization (Advisory)
+                </div>
+                <p style={{ fontSize: '0.8125rem', color: 'var(--color-text-secondary)' }}>
+                  Generate a cited scope, deadline, and ambiguity summary for human review before
+                  publishing on the catalog.
+                </p>
+                <Button
+                  size="sm"
+                  icon={<Sparkles size={14} aria-hidden="true" />}
+                  loading={requestSummaryAi.isPending}
+                  onClick={() => requestSummaryAi.mutate()}
+                >
+                  Generate AI Summary
+                </Button>
+              </div>
+            ) : null}
+
+            {activeSummaryJob ? (
+              <AiJobPanel
+                jobId={activeSummaryJob.id}
+                onRetryJobCreated={(nextJobId) => setSummaryJobIdOverride(nextJobId)}
+              />
+            ) : null}
 
             {approvedSummary?.result?.summaryPayload ? (
               <AiEvidencePanel

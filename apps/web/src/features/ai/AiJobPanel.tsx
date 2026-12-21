@@ -13,9 +13,11 @@ import type { AiEvidence, Requirement } from '../../types/domain';
 export function AiJobPanel({
   jobId,
   onAcceptExtracted,
+  onRetryJobCreated,
 }: {
   jobId: string;
   onAcceptExtracted?: (reqs: Requirement[]) => void;
+  onRetryJobCreated?: (nextJobId: string) => void;
 }) {
   const queryClient = useQueryClient();
   const { notify } = useAuth();
@@ -40,6 +42,7 @@ export function AiJobPanel({
       notify(`AI output marked ${status}.`, 'success');
       void queryClient.invalidateQueries({ queryKey: ['ai-job', jobId] });
       void queryClient.invalidateQueries({ queryKey: ['tender-ai-jobs'] });
+      void queryClient.invalidateQueries({ queryKey: ['tender-ai-public'] });
     },
   });
 
@@ -54,6 +57,8 @@ export function AiJobPanel({
     onSuccess: (nextJob) => {
       notify(`Queued retry AI job (${nextJob.id}).`, 'info');
       void queryClient.invalidateQueries({ queryKey: ['tender-ai-jobs'] });
+      void queryClient.invalidateQueries({ queryKey: ['tender-ai-public'] });
+      onRetryJobCreated?.(nextJob.id);
     },
     onError: (err) => {
       notify(err instanceof Error ? err.message : 'Retry blocked', 'error');
@@ -74,8 +79,12 @@ export function AiJobPanel({
             className="mono"
             style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)', marginTop: 2 }}
           >
-            v{job.tenderVersionNumber} • Created {formatUtcTimestamp(job.createdAt)}
+            v{job.tenderVersionNumber} • Prompt {job.promptVersion} • Created{' '}
+            {formatUtcTimestamp(job.createdAt)}
             {job.completedAt ? ` • Completed ${formatUtcTimestamp(job.completedAt)}` : ''}
+            {job.tokenInput + job.tokenOutput > 0
+              ? ` • ${job.tokenInput + job.tokenOutput} tokens ($${job.estimatedCostUsd})`
+              : ''}
           </div>
         </div>
         {job.result ? (

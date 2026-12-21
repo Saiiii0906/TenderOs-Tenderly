@@ -729,8 +729,10 @@ model AiJob {
   tokenOutput       Int?        @map("token_output")
   estimatedCostUsd  Decimal?    @map("estimated_cost_usd") @db.Decimal(10, 6)
   errorCode         String?     @map("error_code")
+  errorMessage      String?     @map("error_message")
   lockedBy          String?     @map("locked_by")
   lockedUntil       DateTime?   @map("locked_until") @db.Timestamptz(6)
+  nextRetryAt       DateTime    @default(now()) @map("next_retry_at") @db.Timestamptz(6)
   createdAt         DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
   completedAt       DateTime?   @map("completed_at") @db.Timestamptz(6)
 

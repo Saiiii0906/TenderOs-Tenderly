@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { createHttpApiClient, ApiClientError } from '../../src/services/api/httpApiClient';
+import { createHttpApiClient } from '../../src/services/api/httpApiClient';
 import { AuthProvider, useAuth } from '../../src/app/AuthContext';
 import { createAppQueryClient } from '../../src/App';
 import { ProtectedRoute } from '../../src/routes/RouteGuards';
@@ -102,20 +102,26 @@ describe('Phase 5 Frontend HTTP Adapter Integration & Auth Security', () => {
     expect(submitUrl).toBe('/api/v1/tenders/t-1/proposals/p-1/submit');
     expect((submitInit.headers as Record<string, string>)['Idempotency-Key']).toBe('idem-key-1234');
 
-    // Unimplemented Phase 8 AI endpoints still return explicit 501 (not silent mock)
-    await expect(
-      http.requestAiJob({
-        jobType: 'TENDER_SUMMARY',
-        tenderId: 't-1',
-        tenderVersionNumber: 1,
-        idempotencyKey: 'ai-1',
+    // Phase 8 AI endpoints send real HTTP calls with Idempotency-Key and review status
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ id: 'ai-1', status: 'QUEUED' }), {
+        status: 202,
+        headers: { 'Content-Type': 'application/json' },
       }),
-    ).rejects.toSatisfy(
-      (err: unknown) =>
-        err instanceof ApiClientError &&
-        err.statusCode === 501 &&
-        err.errorCode === 'PHASE_NOT_IMPLEMENTED',
-    );
+    ) as unknown as typeof fetch;
+    const aiRes = await http.requestAiJob({
+      jobType: 'TENDER_SUMMARY',
+      tenderId: 't-1',
+      tenderVersionNumber: 1,
+      idempotencyKey: 'ai-idem-key-1234',
+    });
+    expect(aiRes.id).toBe('ai-1');
+    const [aiUrl, aiInit] = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0] as [
+      string,
+      RequestInit,
+    ];
+    expect(aiUrl).toBe('/api/v1/ai/jobs');
+    expect((aiInit.headers as Record<string, string>)['Idempotency-Key']).toBe('ai-idem-key-1234');
   });
 
   it('restores session cleanly via AuthProvider and exposes session expiry & logout cleanup', async () => {

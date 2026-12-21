@@ -14,6 +14,7 @@ import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
 import { RequestWithPrincipal } from './common/decorators/auth.decorators';
 import { InfrastructureModule } from './infrastructure/infrastructure.module';
 import { AdminTelemetryModule } from './modules/admin-telemetry/admin-telemetry.module';
+import { AiJobsModule } from './modules/ai-jobs/ai-jobs.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { AwardsModule } from './modules/awards/awards.module';
@@ -86,6 +87,7 @@ import { VendorsModule } from './modules/vendors/vendors.module';
     EnvelopeOpeningModule,
     EvaluationsModule,
     AwardsModule,
+    AiJobsModule,
     NotificationsModule,
     OutboxWorkerModule,
     AdminTelemetryModule,

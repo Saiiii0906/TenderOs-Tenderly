@@ -1,4 +1,4 @@
-# Phase 5–7 Frontend-Backend HTTP Integration
+# Phase 5–8 Frontend-Backend HTTP Integration
 
 Frontend adapter: [httpApiClient.ts](../../apps/web/src/services/api/httpApiClient.ts), [tenderlyApi.ts](../../apps/web/src/services/api/tenderlyApi.ts), [apiClient.ts](../../apps/web/src/services/apiClient.ts), [AuthContext.tsx](../../apps/web/src/app/AuthContext.tsx).
 
@@ -6,7 +6,7 @@ Frontend adapter: [httpApiClient.ts](../../apps/web/src/services/api/httpApiClie
 
 - `VITE_API_MODE=http` selects `createHttpApiClient(VITE_API_BASE_URL || '/api/v1')`.
 - `VITE_API_MODE=mock` (or unset during standalone mock Vitest/Playwright runs) selects `mockApiClient`.
-- **Zero Silent Mock Fallback:** Real HTTP errors (`400`–`500`), explicit `501 PHASE_NOT_IMPLEMENTED` Phase 8 AI boundary errors, and `TypeError` network failures are propagated as `ApiClientError` directly to TanStack Query and React views.
+- **Zero Silent Mock Fallback:** Real HTTP errors (`400`–`500`) and `TypeError` network failures are propagated as `ApiClientError` directly to TanStack Query and React views. No client-side mock fallback occurs in HTTP mode.
 
 ## Cookie Auth, CSRF & Session Restoration
 
@@ -30,4 +30,4 @@ Frontend adapter: [httpApiClient.ts](../../apps/web/src/services/api/httpApiClie
 | Evaluations & COI | `/tenders/:id/evaluation`, `/tenders/:id/comparison`, `/tenders/:id/evaluators`, `/tenders/:id/coi-declaration`, `/tenders/:id/proposals/:pid/scores` | — |
 | Awards & Public Notices | `/tenders/:id/award`, `/tenders/:id/awards`, `/tenders/:id/awards/:aid/approve`, `/tenders/:id/awards/:aid/publish`, `/tenders/:id/awards/:aid/revoke` | — |
 | Audit, Notifs, Health, Telemetry | `/audit-events*`, `/notifications*`, `/admin/ai-telemetry`, `/health/live`, `/health/ready` | — |
-| AI Intelligence (Phase 8) | — | AI tender summary, eligibility extraction, proposal comparison jobs/review |
+| AI Intelligence (Phase 8) | `/tenders/:id/ai-jobs`, `/ai/jobs`, `/ai/jobs/:jobId`, `/ai/jobs/:jobId/review` | — |

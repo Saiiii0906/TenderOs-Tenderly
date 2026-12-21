@@ -18,12 +18,34 @@ const procEnv =
 const LIVE_URL = procEnv.PLAYWRIGHT_LIVE_URL;
 const SEED_PASSWORD = procEnv.DEV_SEED_PASSWORD ?? 'TenderlyDev!2026';
 
-function nodePdfBuffer(): never {
-  return (
-    globalThis as unknown as {
-      Buffer: { from: (data: string, encoding: string) => never };
-    }
-  ).Buffer.from('%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\n%%EOF', 'utf8');
+function nodePdfBuffer(
+  text = 'Bidders must hold ISO 27001 certification and USD 5 million turnover.',
+): never {
+  const g = globalThis as unknown as {
+    Buffer: { from: (data: string, encoding: string) => { length: number; concat?: unknown } };
+  };
+  const safeText = text.replace(/[()\\]/g, ' ');
+  const stream = `BT\n/F1 12 Tf\n72 720 Td\n(${safeText}) Tj\nET\n`;
+  const objs = [
+    '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
+    '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
+    '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n',
+    `4 0 obj\n<< /Length ${stream.length} >>\nstream\n${stream}endstream\nendobj\n`,
+    '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n',
+  ];
+  let pdf = '%PDF-1.4\n';
+  const offsets: number[] = [];
+  for (const o of objs) {
+    offsets.push(pdf.length);
+    pdf += o;
+  }
+  const xrefPos = pdf.length;
+  let xref = `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+  for (const off of offsets) {
+    xref += `${String(off).padStart(10, '0')} 00000 n \n`;
+  }
+  const trailer = `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
+  return g.Buffer.from(`${pdf}${xref}${trailer}`, 'latin1') as never;
 }
 
 test.describe('Phase 5 & 6 Live Docker Full-Stack Browser Integration (http://127.0.0.1:8081)', () => {
@@ -453,6 +475,117 @@ test.describe('Phase 5 & 6 Live Docker Full-Stack Browser Integration (http://12
     });
     await expect(pubPage.getByText(/Public Contract Award Notice issued/i)).toBeVisible();
     await pubContext.close();
+
+    await buyerContext.close();
+  });
+
+  test('executes full Phase 8 AI workflow with live Python AI worker: wizard eligibility extraction -> import -> tender summary approval -> public AI card & Platform Admin telemetry', async ({
+    browser,
+  }) => {
+    test.setTimeout(60_000);
+    const ts = Date.now();
+    const tenderTitle = `Phase 8 AI Intelligence Live ${ts}`;
+    const rfpFile = `phase8-ai-rfp-${ts}.pdf`;
+
+    const buyerContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const buyerPage = await buyerContext.newPage();
+
+    await buyerPage.goto(`${LIVE_URL}/login`);
+    await buyerPage.getByRole('button', { name: /Procurement Officer \(Elena Vance\)/i }).click();
+    await buyerPage.getByLabel(/^Password/i).fill(SEED_PASSWORD);
+    await buyerPage.getByRole('button', { name: /^Sign In$/i }).click();
+    await expect(buyerPage).toHaveURL(/\/buyer\/dashboard/);
+
+    // 1. Upload real PDF inside Create Tender Wizard -> Step 6 -> navigate back to Step 3 Eligibility
+    await buyerPage
+      .getByRole('button', { name: /Create Tender/i })
+      .first()
+      .click();
+    await buyerPage.getByLabel(/Tender Title/i).fill(tenderTitle);
+    await buyerPage.getByRole('button', { name: /Next Step/i }).click(); // Step 2
+    await buyerPage
+      .getByLabel(/Scope of Work & Deliverables Summary/i)
+      .fill('Supply ISO 27001 compliant BESS hardware with minimum USD 5M annual turnover.');
+    await buyerPage.getByRole('button', { name: /Next Step/i }).click(); // Step 3
+    await buyerPage.getByRole('button', { name: /Next Step/i }).click(); // Step 4
+    await buyerPage.getByRole('button', { name: /Next Step/i }).click(); // Step 5
+    await buyerPage.getByRole('button', { name: /Next Step/i }).click(); // Step 6 Documents
+
+    await buyerPage.locator('input[type="file"]').setInputFiles({
+      name: rfpFile,
+      mimeType: 'application/pdf',
+      buffer: nodePdfBuffer(),
+    });
+    await expect(buyerPage.getByText(/Available/i).first()).toBeVisible({ timeout: 15000 });
+
+    // Jump back to Step 3 Eligibility & trigger AI Extract Criteria (processed by live Docker ai-worker)
+    await buyerPage
+      .getByRole('button', { name: /Eligibility/i })
+      .first()
+      .click();
+    await buyerPage.getByRole('button', { name: /AI Extract Criteria/i }).click();
+    await expect(
+      buyerPage.getByRole('button', { name: /Confirm & Import Extracted Requirements/i }),
+    ).toBeVisible({ timeout: 20000 });
+    await buyerPage
+      .getByRole('button', { name: /Confirm & Import Extracted Requirements/i })
+      .click();
+    await expect(buyerPage.getByText(/ELIG-AI-01/i).first()).toBeVisible({ timeout: 10000 });
+
+    // Jump to Step 7 Deadlines & publish tender
+    await buyerPage
+      .getByRole('button', { name: /Deadlines/i })
+      .first()
+      .click();
+    const isoMinute = (hoursFromNow: number) =>
+      new Date(Date.now() + hoursFromNow * 3_600_000).toISOString().slice(0, 16);
+    await buyerPage.getByLabel(/Clarification Cutoff/i).fill(isoMinute(12));
+    await buyerPage.getByLabel(/Submission Deadline/i).fill(isoMinute(48));
+    await buyerPage.getByLabel(/Scheduled Bid Opening/i).fill(isoMinute(72));
+    await buyerPage.getByRole('button', { name: /Next Step/i }).click(); // Step 8 Review
+
+    await buyerPage.getByRole('button', { name: /^Publish Tender$/i }).click();
+    await buyerPage.getByRole('button', { name: /Publish Tender v1/i }).click();
+    await expect(buyerPage).toHaveURL(/\/buyer\/dashboard/, { timeout: 10000 });
+
+    const buyerRow = buyerPage.locator('tr', { hasText: tenderTitle }).first();
+    const rowHref = await buyerRow.locator('a[href*="/tenders/"]').first().getAttribute('href');
+    const tenderId = rowHref!.match(/([0-9a-f]{8}-[0-9a-f-]{27})/i)![1];
+
+    // 2. Officer generates AI Tender Summary & approves it for Public Catalog
+    await buyerPage.goto(`${LIVE_URL}/tenders/${tenderId}`);
+    await buyerPage.getByRole('button', { name: /Generate AI Summary/i }).click();
+    await expect(buyerPage.getByRole('button', { name: /Approve AI Findings/i })).toBeVisible({
+      timeout: 20000,
+    });
+    await buyerPage.getByRole('button', { name: /Approve AI Findings/i }).click();
+    await expect(buyerPage.getByText(/AI-Generated Tender Summary \(Advisory\)/i)).toBeVisible({
+      timeout: 10000,
+    });
+
+    // 3. Public anonymous visitor sees Approved AI Summary on Tender Detail
+    const pubContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const pubPage = await pubContext.newPage();
+    await pubPage.goto(`${LIVE_URL}/tenders/${tenderId}`);
+    await expect(pubPage.getByText(/AI-Generated Tender Summary \(Advisory\)/i)).toBeVisible({
+      timeout: 10000,
+    });
+    await pubContext.close();
+
+    // 4. Platform Admin sees live AI job telemetry without private content
+    const adminContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const adminPage = await adminContext.newPage();
+    await adminPage.goto(`${LIVE_URL}/login`);
+    await adminPage.getByRole('button', { name: /Platform Admin \[Blind\]/i }).click();
+    await adminPage.getByLabel(/^Password/i).fill(SEED_PASSWORD);
+    await adminPage.getByRole('button', { name: /^Sign In$/i }).click();
+    await expect(adminPage).toHaveURL(/\/admin/);
+    await expect(adminPage.getByText(/ELIGIBILITY_EXTRACTION|TENDER_SUMMARY/i).first()).toBeVisible(
+      {
+        timeout: 10000,
+      },
+    );
+    await adminContext.close();
 
     await buyerContext.close();
   });

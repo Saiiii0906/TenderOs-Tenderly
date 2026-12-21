@@ -283,6 +283,27 @@ export class OutboxWorkerService implements OnModuleInit, OnModuleDestroy {
         body: reason,
         linkPath: `/tenders/${tenderId}`,
       });
+      return;
+    }
+
+    if (topic === 'ai.job.completed') {
+      const tenderId = String(payload.tenderId ?? '');
+      const jobType = String(payload.jobType ?? 'AI_ANALYSIS').replace(/_/g, ' ');
+      const requestedByUserId =
+        typeof payload.requestedByUserId === 'string' ? payload.requestedByUserId : '';
+      if (requestedByUserId) {
+        const linkPath =
+          payload.jobType === 'PROPOSAL_COMPARISON'
+            ? `/evaluations/${tenderId}`
+            : `/tenders/${tenderId}`;
+        await this.createDeduplicatedNotifications(eventId, [requestedByUserId], {
+          organizationId: _organizationId,
+          eventType: 'AI_JOB_COMPLETED',
+          title: `AI Output Ready for Review: ${jobType}`,
+          body: 'Human verification is required before confirming or acting on AI findings.',
+          linkPath,
+        });
+      }
     }
   }
 

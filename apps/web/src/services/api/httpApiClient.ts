@@ -1,4 +1,5 @@
 import type {
+  AiJob,
   ApiErrorPayload,
   AuditEvent,
   Award,
@@ -37,21 +38,10 @@ function readCookie(name: string): string | undefined {
   return match?.[1] ? decodeURIComponent(match[1]) : undefined;
 }
 
-function notImplementedPhaseError(feature: string, targetPhase: string): ApiClientError {
-  return new ApiClientError({
-    statusCode: 501,
-    errorCode: 'PHASE_NOT_IMPLEMENTED',
-    message: `${feature} requires ${targetPhase} backend endpoints. Keep VITE_API_MODE=mock to explore the complete simulated workflow.`,
-    requestId: 'client-501',
-    timestamp: new Date().toISOString(),
-  });
-}
-
 /**
  * Real HTTP API client aligned with NestJS `/api/v1` endpoints.
- * Phase 5 connects Auth, Sessions, Password Reset, Organizations, Memberships,
- * Vendors, S3 Storage foundations, Audit Events, Notifications, Health, and Admin AI Telemetry.
- * Phase 6–8 endpoints fail explicitly with 501 PHASE_NOT_IMPLEMENTED (zero silent mock fallback).
+ * Phases 5–8 connect all Auth, Organizations, Tenders, Documents, Proposals,
+ * Evaluations, Awards, Notifications, Audit, Telemetry, and AI Document Intelligence routes.
  */
 export function createHttpApiClient(baseUrl = '/api/v1'): TenderlyApiClient {
   async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -477,10 +467,25 @@ export function createHttpApiClient(baseUrl = '/api/v1'): TenderlyApiClient {
       );
     },
 
-    // Explicit Phase 8 AI deferred boundary (no silent mock fallback)
-    listAiJobsForTender: () => Promise.reject(notImplementedPhaseError('AI jobs', 'Phase 8')),
-    requestAiJob: () => Promise.reject(notImplementedPhaseError('AI processing', 'Phase 8')),
-    getAiJob: () => Promise.reject(notImplementedPhaseError('AI job status', 'Phase 8')),
-    reviewAiJob: () => Promise.reject(notImplementedPhaseError('AI human review', 'Phase 8')),
+    // Phase 8: AI Document Intelligence
+    listAiJobsForTender(tenderId) {
+      return request<AiJob[]>(`/tenders/${encodeURIComponent(tenderId)}/ai-jobs`);
+    },
+    requestAiJob(input) {
+      return request<AiJob>('/ai/jobs', {
+        method: 'POST',
+        headers: { 'Idempotency-Key': input.idempotencyKey },
+        body: JSON.stringify(input),
+      });
+    },
+    getAiJob(jobId) {
+      return request<AiJob>(`/ai/jobs/${encodeURIComponent(jobId)}`);
+    },
+    reviewAiJob(jobId, reviewStatus, reviewNotes) {
+      return request<AiJob>(`/ai/jobs/${encodeURIComponent(jobId)}/review`, {
+        method: 'PATCH',
+        body: JSON.stringify({ reviewStatus, reviewNotes }),
+      });
+    },
   };
 }

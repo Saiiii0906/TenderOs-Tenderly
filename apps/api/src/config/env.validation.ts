@@ -41,6 +41,8 @@ export const envSchema = z.object({
   CLAMAV_HOST: z.string().default('127.0.0.1'),
   CLAMAV_PORT: z.coerce.number().int().min(1).max(65535).default(3310),
   OUTBOX_WORKER_ENABLED: boolString.default(true),
+  OPENAI_MODEL: z.string().min(1).default('gpt-4o-2024-08-06'),
+  AI_DAILY_ORG_LIMIT: z.coerce.number().int().min(1).max(10000).default(100),
   SWAGGER_ENABLED: boolString.default(false),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });

@@ -180,7 +180,13 @@ async function main(): Promise<void> {
   for (const u of usersSpec) {
     const upsertedUser = await prisma.user.upsert({
       where: { email: u.email },
-      update: { fullName: u.fullName },
+      update: {
+        fullName: u.fullName,
+        passwordHash,
+        status: 'ACTIVE',
+        mfaEnabled: u.mfaEnabled,
+        mfaSecretEnc: u.mfaEnabled ? encryptAesGcm(DEV_MFA_BASE32_SECRET, mfaKey) : null,
+      },
       create: {
         id: u.id,
         email: u.email,
