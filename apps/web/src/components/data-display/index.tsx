@@ -393,7 +393,7 @@ export function AiEvidencePanel({
     <div className="card card-padded stack-md" style={{ borderColor: '#99F6E4' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 }}>
         <h3 style={{ fontSize: '1rem', fontWeight: 600 }}>{title}</h3>
-        <StatusBadge label="AI assists, humans decide" tone="ai" />
+        <StatusBadge label="Human Review Required" tone="ai" />
       </div>
       <div className="stack-sm">
         {evidences.map((ev) => (

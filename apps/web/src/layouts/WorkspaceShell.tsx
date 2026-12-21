@@ -266,10 +266,7 @@ export function WorkspaceShell() {
           </div>
         ) : null}
 
-        <main
-          id="main-content"
-          style={{ flex: 1, padding: '24px 20px', maxWidth: 1440, width: '100%', margin: '0 auto' }}
-        >
+        <main id="main-content" className="t-workspace-main">
           {sessionExpired ? (
             <div style={{ marginBottom: 16 }}>
               <InlineAlert

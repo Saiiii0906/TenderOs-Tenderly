@@ -256,8 +256,8 @@ export function HoverCard({
 }
 
 /**
- * Animated atmospheric hero backdrop using generated /hero-bg.jpg,
- * slow Ken Burns drift, dark navy/teal scrim, and subtle pulsing SVG network nodes.
+ * Animated dark-emerald & teal atmospheric hero backdrop with slow Ken Burns drift,
+ * glowing aurora orbs, and animated SVG geometric flow lines.
  */
 export function HeroBackdropMotion() {
   const prefersReduced = useReducedMotion();
@@ -269,7 +269,7 @@ export function HeroBackdropMotion() {
         inset: 0,
         overflow: 'hidden',
         zIndex: 0,
-        backgroundColor: '#0F172A',
+        backgroundColor: '#031A15',
       }}
     >
       <motion.img
@@ -280,15 +280,16 @@ export function HeroBackdropMotion() {
           height: '100%',
           objectFit: 'cover',
           objectPosition: 'center right',
-          opacity: 0.55,
+          opacity: 0.38,
+          mixBlendMode: 'luminosity',
           willChange: 'transform',
         }}
         animate={
           prefersReduced
             ? undefined
             : {
-                scale: [1, 1.045, 1],
-                x: [0, -8, 0],
+                scale: [1, 1.06, 1],
+                x: [0, -10, 0],
               }
         }
         transition={
@@ -296,7 +297,7 @@ export function HeroBackdropMotion() {
             ? undefined
             : {
                 repeat: Infinity,
-                duration: 22,
+                duration: 20,
                 ease: 'easeInOut',
               }
         }
@@ -306,8 +307,65 @@ export function HeroBackdropMotion() {
           position: 'absolute',
           inset: 0,
           background:
-            'linear-gradient(125deg, rgba(15, 23, 42, 0.94) 0%, rgba(15, 23, 42, 0.82) 52%, rgba(15, 118, 110, 0.34) 100%)',
+            'linear-gradient(128deg, rgba(3, 26, 21, 0.94) 0%, rgba(6, 46, 37, 0.86) 52%, rgba(13, 148, 136, 0.42) 100%)',
         }}
+      />
+      {/* Animated Dark-Green Aurora Orbs */}
+      <motion.div
+        style={{
+          position: 'absolute',
+          top: '-18%',
+          left: '-8%',
+          width: 480,
+          height: 480,
+          borderRadius: '9999px',
+          background:
+            'radial-gradient(circle, rgba(16, 185, 129, 0.24) 0%, rgba(6, 78, 59, 0.06) 55%, transparent 72%)',
+          filter: 'blur(24px)',
+          pointerEvents: 'none',
+        }}
+        animate={
+          prefersReduced
+            ? undefined
+            : {
+                x: [0, 42, -16, 0],
+                y: [0, 24, -12, 0],
+                scale: [1, 1.12, 0.96, 1],
+              }
+        }
+        transition={
+          prefersReduced
+            ? undefined
+            : { repeat: Infinity, duration: 16, ease: 'easeInOut' }
+        }
+      />
+      <motion.div
+        style={{
+          position: 'absolute',
+          bottom: '-22%',
+          right: '8%',
+          width: 520,
+          height: 520,
+          borderRadius: '9999px',
+          background:
+            'radial-gradient(circle, rgba(20, 184, 166, 0.26) 0%, rgba(5, 150, 105, 0.08) 55%, transparent 72%)',
+          filter: 'blur(28px)',
+          pointerEvents: 'none',
+        }}
+        animate={
+          prefersReduced
+            ? undefined
+            : {
+                x: [0, -36, 18, 0],
+                y: [0, -28, 10, 0],
+                scale: [1, 1.1, 0.95, 1],
+              }
+        }
+        transition={
+          prefersReduced
+            ? undefined
+            : { repeat: Infinity, duration: 19, delay: 1.2, ease: 'easeInOut' }
+        }
       />
       <svg
         viewBox="0 0 1200 500"
@@ -318,43 +376,59 @@ export function HeroBackdropMotion() {
           inset: 0,
           width: '100%',
           height: '100%',
-          opacity: 0.32,
+          opacity: 0.42,
           pointerEvents: 'none',
         }}
       >
+        <motion.path
+          d="M-40 360 C 220 260, 460 410, 740 240 C 940 120, 1090 190, 1240 90"
+          stroke="#10B981"
+          strokeOpacity="0.45"
+          strokeWidth="1.5"
+          strokeDasharray="10 8"
+          animate={prefersReduced ? undefined : { strokeDashoffset: [0, -72] }}
+          transition={
+            prefersReduced
+              ? undefined
+              : { repeat: Infinity, duration: 6, ease: 'linear' }
+          }
+        />
+        <motion.path
+          d="M-20 420 C 260 340, 520 220, 820 310 C 980 360, 1120 270, 1240 220"
+          stroke="#34D399"
+          strokeOpacity="0.28"
+          strokeWidth="1.25"
+          strokeDasharray="6 10"
+          animate={prefersReduced ? undefined : { strokeDashoffset: [0, 64] }}
+          transition={
+            prefersReduced
+              ? undefined
+              : { repeat: Infinity, duration: 8, ease: 'linear' }
+          }
+        />
         <motion.circle
           cx="220"
           cy="120"
-          r="3"
-          fill="#2DD4BF"
-          animate={prefersReduced ? undefined : { opacity: [0.3, 1, 0.3], r: [2.5, 4, 2.5] }}
-          transition={{ repeat: Infinity, duration: 4.5, ease: 'easeInOut' }}
+          r="3.5"
+          fill="#34D399"
+          animate={prefersReduced ? undefined : { opacity: [0.35, 1, 0.35], r: [2.5, 4.5, 2.5] }}
+          transition={{ repeat: Infinity, duration: 4.2, ease: 'easeInOut' }}
         />
         <motion.circle
           cx="610"
-          cy="85"
-          r="3"
-          fill="#5EEAD4"
-          animate={prefersReduced ? undefined : { opacity: [0.25, 0.95, 0.25], r: [2, 3.8, 2] }}
-          transition={{ repeat: Infinity, duration: 5.5, delay: 1.1, ease: 'easeInOut' }}
+          cy="95"
+          r="3.5"
+          fill="#6EE7B7"
+          animate={prefersReduced ? undefined : { opacity: [0.3, 0.95, 0.3], r: [2.5, 4.2, 2.5] }}
+          transition={{ repeat: Infinity, duration: 5.2, delay: 1.1, ease: 'easeInOut' }}
         />
         <motion.circle
           cx="980"
-          cy="390"
-          r="3.5"
-          fill="#14B8A6"
-          animate={prefersReduced ? undefined : { opacity: [0.3, 1, 0.3], r: [2.5, 4.5, 2.5] }}
-          transition={{ repeat: Infinity, duration: 6, delay: 0.6, ease: 'easeInOut' }}
-        />
-        <motion.path
-          d="M220 120 L610 85 L980 390"
-          stroke="#14B8A6"
-          strokeOpacity="0.28"
-          strokeWidth="1"
-          strokeDasharray="6 6"
-          initial={prefersReduced ? undefined : { pathLength: 0.2 }}
-          animate={prefersReduced ? undefined : { pathLength: 1 }}
-          transition={{ duration: 2.2, ease: 'easeOut' }}
+          cy="370"
+          r="4"
+          fill="#10B981"
+          animate={prefersReduced ? undefined : { opacity: [0.35, 1, 0.35], r: [2.5, 5, 2.5] }}
+          transition={{ repeat: Infinity, duration: 5.8, delay: 0.6, ease: 'easeInOut' }}
         />
       </svg>
     </div>
@@ -433,12 +507,12 @@ export function HeroWorkflowGraphic() {
             fontSize: '0.75rem',
             padding: '2px 8px',
             borderRadius: '9999px',
-            background: '#F0FDFA',
-            color: '#0F766E',
-            border: '1px solid #99F6E4',
+            background: '#ECFDF5',
+            color: '#047857',
+            border: '1px solid #A7F3D0',
           }}
         >
-          AI assists, humans decide
+          Verified Workflow
         </span>
       </div>
 

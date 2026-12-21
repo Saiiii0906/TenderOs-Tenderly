@@ -1,5 +1,7 @@
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { useReducedMotion } from 'motion/react';
 import { ArrowRight, CheckCircle2, FileCheck2, Lock, Shield, Sparkles } from 'lucide-react';
 import { apiClient } from '../../services/apiClient';
 import { formatUtcTimestamp } from '../../utilities/formatters';
@@ -16,16 +18,65 @@ import { StatusBadge, tenderStatusTone } from '../../components/ui';
 import { Skeleton } from '../../components/feedback';
 
 export function LandingPage() {
+  const prefersReduced = useReducedMotion();
+  const tickerRef = useRef<HTMLDivElement | null>(null);
+  const [isPaused, setIsPaused] = useState(false);
+  const resumeTimerRef = useRef<number | null>(null);
+
   const { data, isLoading } = useQuery({
     queryKey: ['public-tenders-featured'],
     queryFn: () =>
       apiClient.listTenders({
         scope: 'public',
-        limit: 4,
+        limit: 8,
         sortBy: 'publishedAt',
         sortOrder: 'desc',
       }),
   });
+
+  const tenders = data?.data ?? [];
+  const shouldAutoScroll = !prefersReduced && tenders.length > 2;
+  const displayRows = shouldAutoScroll ? [...tenders, ...tenders] : tenders;
+
+  useEffect(() => {
+    if (!shouldAutoScroll) return;
+    let rafId = 0;
+    let lastTime = performance.now();
+
+    const step = (now: number) => {
+      const dt = Math.min(now - lastTime, 64);
+      lastTime = now;
+      const el = tickerRef.current;
+      if (el && !isPaused) {
+        const half = el.scrollHeight / 2;
+        if (half > 0) {
+          el.scrollTop += (dt / 1000) * 28;
+          if (el.scrollTop >= half) {
+            el.scrollTop -= half;
+          }
+        }
+      }
+      rafId = requestAnimationFrame(step);
+    };
+
+    rafId = requestAnimationFrame(step);
+    return () => {
+      cancelAnimationFrame(rafId);
+      if (resumeTimerRef.current) {
+        window.clearTimeout(resumeTimerRef.current);
+      }
+    };
+  }, [shouldAutoScroll, isPaused]);
+
+  const pauseTemporarily = () => {
+    setIsPaused(true);
+    if (resumeTimerRef.current) {
+      window.clearTimeout(resumeTimerRef.current);
+    }
+    resumeTimerRef.current = window.setTimeout(() => {
+      setIsPaused(false);
+    }, 1800);
+  };
 
   return (
     <PageTransition>
@@ -33,23 +84,12 @@ export function LandingPage() {
         style={{
           position: 'relative',
           overflow: 'hidden',
-          padding: '64px 20px 56px',
-          borderBottom: '1px solid #1E293B',
+          padding: 'clamp(36px, 5vw, 64px) 20px clamp(32px, 4vw, 56px)',
+          borderBottom: '1px solid #064E3B',
         }}
       >
         <HeroBackdropMotion />
-        <div
-          style={{
-            position: 'relative',
-            zIndex: 1,
-            maxWidth: 1320,
-            margin: '0 auto',
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-            gap: 36,
-            alignItems: 'center',
-          }}
-        >
+        <div className="t-hero-grid">
           <div className="stack-md">
             <span
               className="mono"
@@ -238,7 +278,18 @@ export function LandingPage() {
             </Link>
           </div>
 
-          <div className="t-table-wrap">
+          <div
+            ref={tickerRef}
+            className="t-table-wrap t-ticker-scroll"
+            onMouseEnter={() => setIsPaused(true)}
+            onMouseLeave={() => setIsPaused(false)}
+            onWheel={pauseTemporarily}
+            onTouchStart={pauseTemporarily}
+            onFocus={() => setIsPaused(true)}
+            onBlur={() => setIsPaused(false)}
+            tabIndex={0}
+            aria-label="Recent public opportunities, continuously scrolling; use mouse wheel or trackpad to scroll"
+          >
             <table className="t-table">
               <thead>
                 <tr>
@@ -258,8 +309,8 @@ export function LandingPage() {
                     </td>
                   </tr>
                 ) : (
-                  (data?.data ?? []).map((t) => (
-                    <tr key={t.id}>
+                  displayRows.map((t, index) => (
+                    <tr key={`${t.id}-${index}`}>
                       <td className="mono">
                         <Link to={`/tenders/${t.id}`} style={{ fontWeight: 600 }}>
                           {t.referenceCode}

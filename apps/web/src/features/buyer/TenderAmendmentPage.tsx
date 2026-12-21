@@ -126,13 +126,7 @@ function TenderAmendmentForm({ tender }: { tender: Tender }) {
           </InlineAlert>
         ) : null}
 
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'minmax(0, 2fr) minmax(260px, 1fr)',
-            gap: 20,
-          }}
-        >
+        <div className="grid-detail">
           <div className="card card-padded stack-md">
             <RadioGroup
               legend="Amendment Classification"

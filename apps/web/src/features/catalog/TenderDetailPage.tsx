@@ -217,14 +217,7 @@ export function TenderDetailPage() {
           </InlineAlert>
         ) : null}
 
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'minmax(0, 2fr) minmax(280px, 1fr)',
-            gap: 20,
-            alignItems: 'start',
-          }}
-        >
+        <div className="grid-detail">
           <div className="stack-md">
             <Tabs
               tabs={[

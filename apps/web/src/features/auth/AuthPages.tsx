@@ -66,7 +66,7 @@ export function LoginPage() {
           margin: '32px auto',
           padding: '0 20px',
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
           gap: 24,
           alignItems: 'stretch',
         }}

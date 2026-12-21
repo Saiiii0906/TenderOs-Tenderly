@@ -411,10 +411,7 @@ export function EvaluationWorkspacePage() {
         />
 
         {activeTab === 'scoring' && activeProposal ? (
-          <div
-            className="grid-2"
-            style={{ gridTemplateColumns: 'minmax(240px, 1fr) minmax(0, 2fr)' }}
-          >
+          <div className="grid-split-left">
             <div className="card card-padded stack-sm">
               <h2 style={{ fontSize: '1rem', fontWeight: 600 }}>Submitted Proposals</h2>
               {proposals.map((p) => (

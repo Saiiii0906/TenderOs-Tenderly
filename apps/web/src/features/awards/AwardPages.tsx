@@ -296,10 +296,7 @@ export function AwardDetailPage() {
             )}
           </div>
         ) : (
-          <div
-            className="grid-2"
-            style={{ gridTemplateColumns: 'minmax(0, 2fr) minmax(260px, 1fr)' }}
-          >
+          <div className="grid-detail">
             <div className="card card-padded stack-md">
               <div className="row-wrap" style={{ justifyContent: 'space-between' }}>
                 <h2 style={{ fontSize: '1.05rem', fontWeight: 600 }}>

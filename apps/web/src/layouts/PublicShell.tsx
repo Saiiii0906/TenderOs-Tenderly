@@ -185,8 +185,8 @@ export function PublicShell() {
           }}
         >
           <div>
-            <strong style={{ color: '#FFFFFF' }}>Tenderly</strong> — Modern Multi-Organization
-            Procurement Platform. AI assists, humans decide.
+            <strong style={{ color: '#FFFFFF' }}>Tenderly</strong> — Enterprise &amp; Public
+            Procurement Platform.
           </div>
           <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
             <button

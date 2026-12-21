@@ -170,7 +170,7 @@ describe('Tenderly UI & Feedback Components', () => {
       />,
     );
 
-    expect(screen.getByText('AI assists, humans decide')).toBeInTheDocument();
+    expect(screen.getByText('Human Review Required')).toBeInTheDocument();
     expect(screen.getByText(/RFP-Microgrid.pdf/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Open Source Citation/i }));
     expect(onInspect).toHaveBeenCalledWith(evidences[0]);
