@@ -14,6 +14,14 @@ export function configureApp(app: INestApplication, options?: { enableSwagger?: 
     .map((s) => s.trim())
     .filter(Boolean);
 
+  const nodeEnv = config.get<string>('NODE_ENV', 'development');
+  if (nodeEnv === 'production' || nodeEnv === 'staging') {
+    const httpAdapter = app.getHttpAdapter();
+    if (httpAdapter?.getType?.() === 'express') {
+      (httpAdapter.getInstance() as express.Express).set('trust proxy', 1);
+    }
+  }
+
   app.useLogger(app.get(Logger));
   app.use(helmet());
   app.use(cookieParser());
@@ -39,7 +47,6 @@ export function configureApp(app: INestApplication, options?: { enableSwagger?: 
   );
 
   const swaggerEnabled = options?.enableSwagger ?? config.get<boolean>('SWAGGER_ENABLED', false);
-  const nodeEnv = config.get<string>('NODE_ENV', 'development');
 
   if (swaggerEnabled && nodeEnv !== 'production') {
     const swaggerConfig = new DocumentBuilder()
