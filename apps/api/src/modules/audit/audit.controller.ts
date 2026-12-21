@@ -38,7 +38,11 @@ export class AuditController {
     });
 
     if (format === 'csv' && res) {
-      const csvCell = (val: string) => `"${String(val).replace(/"/g, '""')}"`;
+      const csvCell = (val: string) => {
+        const raw = String(val);
+        const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+        return `"${safe.replace(/"/g, '""')}"`;
+      };
       const header = 'id,timestampUtc,actorRole,action,resourceType,resourceId,requestId,summary';
       const lines = result.data.map((row) =>
         [

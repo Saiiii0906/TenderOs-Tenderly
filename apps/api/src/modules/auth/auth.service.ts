@@ -665,10 +665,10 @@ export class AuthService {
     if (!user) {
       throw new NotFoundException({ errorCode: 'NOT_FOUND', message: 'User not found.' });
     }
-    if (user.mfaEnabled) {
-      throw new ConflictException({
-        errorCode: 'MFA_ALREADY_ENABLED',
-        message: 'Disable existing MFA via password verification before re-enrolling.',
+    if (!user.mfaEnabled) {
+      throw new BadRequestException({
+        errorCode: 'MFA_NOT_ENABLED',
+        message: 'Two-factor authentication is not currently enabled on this account.',
       });
     }
 

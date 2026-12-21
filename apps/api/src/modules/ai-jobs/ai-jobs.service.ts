@@ -217,6 +217,7 @@ export class AiJobsService {
       orderBy: { createdAt: 'desc' },
     });
 
+    let evaluatorAssigned = false;
     let evaluatorCleared = false;
     if (isOwningBuyer && principal?.activeRole === 'EVALUATOR') {
       const assign = await this.prisma.evaluatorAssignment.findFirst({
@@ -230,7 +231,11 @@ export class AiJobsService {
         },
         select: { status: true },
       });
+      evaluatorAssigned = Boolean(assign && assign.status !== 'RECUSED');
       evaluatorCleared = assign?.status === 'COI_CLEARED';
+    }
+    if (tender.status === 'DRAFT' && principal?.activeRole === 'EVALUATOR' && !evaluatorAssigned) {
+      throw new NotFoundException({ errorCode: 'NOT_FOUND', message: 'Tender not found.' });
     }
 
     const cover2Opened = await this.checkCover2Opened(tenderId, tender.envelopeMode);
@@ -238,13 +243,18 @@ export class AiJobsService {
     const visible: AiJobWithRelations[] = [];
     for (const j of jobs) {
       if (j.jobType === 'TENDER_SUMMARY') {
-        if (tender.status !== 'DRAFT' && j.status === 'COMPLETED') {
+        if (
+          tender.status !== 'DRAFT' &&
+          j.status === 'COMPLETED' &&
+          j.result?.reviewStatus === 'APPROVED'
+        ) {
           visible.push(j);
           continue;
         }
         if (
           isOwningBuyer &&
-          ['PROCUREMENT_OFFICER', 'ORG_ADMIN', 'EVALUATOR'].includes(principal?.activeRole ?? '')
+          (['PROCUREMENT_OFFICER', 'ORG_ADMIN'].includes(principal?.activeRole ?? '') ||
+            (principal?.activeRole === 'EVALUATOR' && evaluatorAssigned))
         ) {
           visible.push(j);
           continue;
@@ -559,9 +569,28 @@ export class AiJobsService {
       principal.activeOrgType === 'BUYER' && principal.activeOrgId === job.tender.buyerOrgId;
 
     if (job.jobType === 'TENDER_SUMMARY') {
-      const isPublicCompleted = job.tender.status !== 'DRAFT' && job.status === 'COMPLETED';
+      const isPublicApproved =
+        job.tender.status !== 'DRAFT' &&
+        job.status === 'COMPLETED' &&
+        job.result?.reviewStatus === 'APPROVED';
       const isRequesterOrg = principal.activeOrgId === job.organizationId;
-      if (!isPublicCompleted && !isOwningBuyer && !isRequesterOrg) {
+      let evaluatorAllowed = true;
+      if (isOwningBuyer && principal.activeRole === 'EVALUATOR') {
+        const assign = await this.prisma.evaluatorAssignment.findFirst({
+          where: {
+            tenderId: job.tenderId,
+            membership: {
+              userId: principal.userId,
+              organizationId: job.tender.buyerOrgId,
+              status: 'ACTIVE',
+            },
+            status: { not: 'RECUSED' },
+          },
+          select: { id: true },
+        });
+        evaluatorAllowed = Boolean(assign);
+      }
+      if (!isPublicApproved && (!isOwningBuyer || !evaluatorAllowed) && !isRequesterOrg) {
         throw new NotFoundException({ errorCode: 'NOT_FOUND', message: 'AI job not found.' });
       }
     } else if (job.jobType === 'ELIGIBILITY_EXTRACTION') {

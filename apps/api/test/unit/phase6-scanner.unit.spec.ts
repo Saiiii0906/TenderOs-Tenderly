@@ -107,4 +107,15 @@ describe('MalwareScannerService (Magic-Byte, ZIP Central Directory & Threat Quar
     const macroRes = await scanner.scanBuffer(macroXlsx, 'xlsx');
     expect(macroRes.verdict).toBe('QUARANTINED');
   });
+
+  it('rejects ZIP Central Directories claiming excessive entries (>10,000)', async () => {
+    const scanner = makeScanner('dev_signature');
+    const manyEntries = ['[Content_Types].xml', 'word/document.xml'];
+    for (let i = manyEntries.length; i < 10_001; i += 1) {
+      manyEntries.push(`word/part-${i}.xml`);
+    }
+    const bloatedDocx = buildMinimalZip(manyEntries);
+    const res = await scanner.scanBuffer(bloatedDocx, 'docx');
+    expect(res.verdict).toBe('REJECTED');
+  });
 });

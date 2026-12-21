@@ -488,3 +488,26 @@ def test_fastapi_health_live_endpoint(monkeypatch: pytest.MonkeyPatch) -> None:
     res = client.get("/health/live")
     assert res.status_code == 200
     assert res.json()["status"] == "ok"
+
+
+def test_openai_error_scrubbing_redacts_api_keys() -> None:
+    from openai import APIConnectionError
+
+    fake_settings = _make_settings(ENV="development", AI_MODE="openai", OPENAI_API_KEY="sk-test-secret-0123456789abcdef")
+    client = AiModelClient(fake_settings)
+    mock_openai = MagicMock()
+    mock_openai.responses.parse.side_effect = APIConnectionError(
+        message="Upstream failure with leaked Bearer sk-proj-ABCDEFGHIJKLMNOPQRSTUVWXYZ1234",
+        request=MagicMock(),
+    )
+    client._client = mock_openai
+
+    with pytest.raises(TransientAiError) as exc_info:
+        client.run_structured(
+            job_type="TENDER_SUMMARY",
+            tender_meta={"reference_code": "TND-SEC", "title": "Security Scrub Test"},
+            pages=[],
+        )
+    assert "sk-proj-" not in str(exc_info.value)
+    assert "ABCDEFGHIJKLMNOPQRSTUVWXYZ1234" not in str(exc_info.value)
+    assert str(exc_info.value) == "Upstream failure with leaked Bearer [REDACTED_API_KEY]"

@@ -37,7 +37,7 @@ export class DocumentScanService {
       return;
     }
 
-    const stagingObj = await this.s3Service.getObjectWithVersion(file.s3Key);
+    const stagingObj = await this.s3Service.getObjectWithVersion(file.s3Key, file.s3VersionId);
     if (!stagingObj) {
       throw new Error(`Staging object missing in S3 at ${file.s3Key}`);
     }

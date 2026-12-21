@@ -4,6 +4,7 @@ import {
   Controller,
   ForbiddenException,
   Get,
+  Header,
   HttpCode,
   HttpStatus,
   NotFoundException,
@@ -495,6 +496,9 @@ export class DocumentsController {
     }
 
     const orgId = principal?.activeOrgId;
+    const isBuyerEvaluator =
+      principal?.activeOrgType === 'BUYER' && principal?.activeRole === 'EVALUATOR';
+
     if (!principal || !orgId) {
       if (!hasFilter || !idList) {
         return [];
@@ -521,7 +525,7 @@ export class DocumentsController {
         where: {
           id: { in: idList },
           OR: [
-            { organizationId: orgId },
+            ...(isBuyerEvaluator ? [] : [{ organizationId: orgId }]),
             {
               visibilityScope: 'PUBLIC_TENDER',
               status: 'AVAILABLE',
@@ -543,16 +547,55 @@ export class DocumentsController {
 
       if (remainingIds.length > 0 && principal.activeOrgType === 'BUYER') {
         const candidates = await this.prisma.storedFile.findMany({
-          where: { id: { in: remainingIds }, status: 'AVAILABLE' },
+          where: { id: { in: remainingIds } },
         });
         for (const candidate of candidates) {
-          if (await this.authorizeBuyerProposalDocument(principal, candidate.id, false)) {
+          if (
+            candidate.status === 'AVAILABLE' &&
+            (await this.authorizeBuyerProposalDocument(principal, candidate.id, false))
+          ) {
+            extraAuthorized.push(candidate);
+          } else if (
+            isBuyerEvaluator &&
+            candidate.organizationId === orgId &&
+            (await this.isAssignedTenderDocument(principal, candidate.id))
+          ) {
             extraAuthorized.push(candidate);
           }
         }
       }
 
       return [...ownOrPublic, ...extraAuthorized].map((f) => this.serializeFile(f));
+    }
+
+    if (isBuyerEvaluator) {
+      const files = await this.prisma.storedFile.findMany({
+        where: {
+          organizationId: orgId,
+          tenderDocuments: {
+            some: {
+              tenderVersion: {
+                tender: {
+                  deletedAt: null,
+                  evaluatorAssignments: {
+                    some: {
+                      status: { not: 'RECUSED' },
+                      membership: {
+                        userId: principal.userId,
+                        organizationId: orgId,
+                        status: 'ACTIVE',
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 100,
+      });
+      return files.map((f) => this.serializeFile(f));
     }
 
     const files = await this.prisma.storedFile.findMany({
@@ -563,6 +606,36 @@ export class DocumentsController {
       take: 100,
     });
     return files.map((f) => this.serializeFile(f));
+  }
+
+  private async isAssignedTenderDocument(
+    principal: AuthenticatedPrincipal,
+    fileId: string,
+  ): Promise<boolean> {
+    if (!principal.activeOrgId) return false;
+    const match = await this.prisma.tenderDocument.findFirst({
+      where: {
+        storedFileId: fileId,
+        tenderVersion: {
+          tender: {
+            buyerOrgId: principal.activeOrgId,
+            deletedAt: null,
+            evaluatorAssignments: {
+              some: {
+                status: { not: 'RECUSED' },
+                membership: {
+                  userId: principal.userId,
+                  organizationId: principal.activeOrgId,
+                  status: 'ACTIVE',
+                },
+              },
+            },
+          },
+        },
+      },
+      select: { id: true },
+    });
+    return Boolean(match);
   }
 
   @Get(':fileId/status')
@@ -577,7 +650,11 @@ export class DocumentsController {
     if (!file) {
       throw new NotFoundException({ errorCode: 'NOT_FOUND', message: 'Stored file not found.' });
     }
-    const isOwner = file.organizationId === principal.activeOrgId;
+    const isBuyerEvaluator =
+      principal.activeOrgType === 'BUYER' && principal.activeRole === 'EVALUATOR';
+    const isOwner =
+      file.organizationId === principal.activeOrgId &&
+      (!isBuyerEvaluator || (await this.isAssignedTenderDocument(principal, file.id)));
     const isPublicPublished =
       file.visibilityScope === 'PUBLIC_TENDER' &&
       file.status === 'AVAILABLE' &&
@@ -591,6 +668,7 @@ export class DocumentsController {
   @Public()
   @Post(':fileId/download-url')
   @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'no-store, private')
   @ApiOperation({
     summary: 'Issue short-lived (90s) presigned download URL strictly when AVAILABLE',
   })
@@ -604,8 +682,12 @@ export class DocumentsController {
       throw new NotFoundException({ errorCode: 'NOT_FOUND', message: 'Stored file not found.' });
     }
 
+    const isBuyerEvaluator =
+      principal?.activeOrgType === 'BUYER' && principal?.activeRole === 'EVALUATOR';
     const isOwner = Boolean(
-      principal?.activeOrgId && file.organizationId === principal.activeOrgId,
+      principal?.activeOrgId &&
+      file.organizationId === principal.activeOrgId &&
+      (!isBuyerEvaluator || (await this.isAssignedTenderDocument(principal, file.id))),
     );
     const isPublicCandidate = file.visibilityScope === 'PUBLIC_TENDER';
 

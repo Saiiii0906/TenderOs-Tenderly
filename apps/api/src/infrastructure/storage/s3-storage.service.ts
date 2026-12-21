@@ -155,7 +155,10 @@ export class S3StorageService implements OnModuleInit {
     }
   }
 
-  async getObjectWithVersion(key: string): Promise<{
+  async getObjectWithVersion(
+    key: string,
+    versionId?: string | null,
+  ): Promise<{
     buffer: Buffer;
     contentLength: number;
     contentType?: string;
@@ -163,7 +166,11 @@ export class S3StorageService implements OnModuleInit {
   } | null> {
     try {
       const res = await this.internalClient.send(
-        new GetObjectCommand({ Bucket: this.bucket, Key: key }),
+        new GetObjectCommand({
+          Bucket: this.bucket,
+          Key: key,
+          ...(versionId ? { VersionId: versionId } : {}),
+        }),
       );
       if (!res.Body) return null;
       const bytes = await res.Body.transformToByteArray();

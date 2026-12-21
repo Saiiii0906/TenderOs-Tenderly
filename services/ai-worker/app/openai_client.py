@@ -27,6 +27,10 @@ from app.schemas import (
 TModel = TypeVar("TModel", bound=StrictModel)
 
 
+def _scrub_secret_tokens(msg: str) -> str:
+    return re.sub(r"sk-[A-Za-z0-9_-]{12,}", "[REDACTED_API_KEY]", msg)[:300]
+
+
 class TransientAiError(Exception):
     """Retryable upstream failure (rate limit, timeout, 5xx, connection)."""
 
@@ -141,11 +145,11 @@ class AiModelClient:
                 estimated_cost_usd=compute_cost_usd(self.settings.openai_model, tok_in, tok_out),
             )
         except (RateLimitError, APITimeoutError, APIConnectionError, InternalServerError) as exc:
-            raise TransientAiError("OPENAI_TRANSIENT_ERROR", str(exc)[:300]) from exc
+            raise TransientAiError("OPENAI_TRANSIENT_ERROR", _scrub_secret_tokens(str(exc))) from exc
         except (TransientAiError, PermanentAiError):
             raise
         except Exception as exc:
-            raise PermanentAiError("OPENAI_PERMANENT_ERROR", str(exc)[:300]) from exc
+            raise PermanentAiError("OPENAI_PERMANENT_ERROR", _scrub_secret_tokens(str(exc))) from exc
 
     def _run_mock(
         self,

@@ -20,13 +20,26 @@ const REDACTED_KEYS = new Set([
   'token',
   'refreshtoken',
   'accesstoken',
+  'resettoken',
   'secret',
   'mfasecret',
+  'mfasecretenc',
   'totpcode',
+  'recoverycode',
+  'recoverycodes',
   'authorization',
   'cookie',
+  'xcsrftoken',
+  'apikey',
+  'openaiapikey',
+  'clientsecret',
   'financialtotal',
+  'financialbidamount',
   'presignedurl',
+  'presignedputurl',
+  'downloadurl',
+  'rawbytes',
+  'extractedtext',
 ]);
 
 function sanitizeMetadata(input?: Record<string, unknown>): Record<string, unknown> {
@@ -81,6 +94,37 @@ export class AuditService {
     if (principal.activeRole === 'PLATFORM_ADMIN') {
       // Blindness enforcement: Platform Admin only reads platform/security/org metadata events
       where.resourceType = { in: ['Organization', 'Session', 'Security'] };
+    } else if (principal.activeRole === 'EVALUATOR') {
+      const orgId = principal.activeOrgId ?? '00000000-0000-0000-0000-000000000000';
+      where.organizationId = orgId;
+      const clearedAssignments = await this.prisma.evaluatorAssignment.findMany({
+        where: {
+          status: 'COI_CLEARED',
+          membership: {
+            userId: principal.userId,
+            organizationId: orgId,
+            status: 'ACTIVE',
+          },
+        },
+        select: { tenderId: true },
+      });
+      const clearedTenderIds = clearedAssignments.map((a) => a.tenderId);
+      const scopedTenderIds = params.tenderId
+        ? clearedTenderIds.filter((id) => id === params.tenderId)
+        : clearedTenderIds;
+
+      if (scopedTenderIds.length === 0) {
+        return {
+          data: [],
+          meta: { page, limit, total: 0, totalPages: 1 },
+        };
+      }
+      where.OR = [
+        { resourceId: { in: scopedTenderIds } },
+        ...scopedTenderIds.map((tid) => ({
+          metadataJson: { path: ['tenderId'], equals: tid },
+        })),
+      ];
     } else {
       where.organizationId = principal.activeOrgId ?? '00000000-0000-0000-0000-000000000000';
     }
@@ -88,8 +132,15 @@ export class AuditService {
     if (params.action && params.action !== 'ALL') {
       where.action = params.action;
     }
-    if (params.tenderId && principal.activeRole !== 'PLATFORM_ADMIN') {
-      where.resourceId = params.tenderId;
+    if (
+      params.tenderId &&
+      principal.activeRole !== 'PLATFORM_ADMIN' &&
+      principal.activeRole !== 'EVALUATOR'
+    ) {
+      where.OR = [
+        { resourceId: params.tenderId },
+        { metadataJson: { path: ['tenderId'], equals: params.tenderId } },
+      ];
     }
 
     const [total, rows] = await Promise.all([

@@ -132,7 +132,7 @@ export function TenderDetailPage() {
     (j) =>
       j.jobType === 'TENDER_SUMMARY' &&
       j.status === 'COMPLETED' &&
-      (j.result?.reviewStatus === 'APPROVED' || j.result?.reviewStatus === 'OVERRIDDEN') &&
+      j.result?.reviewStatus === 'APPROVED' &&
       j.tenderVersionNumber === tender.currentVersion &&
       j.result?.summaryPayload,
   );
@@ -141,10 +141,7 @@ export function TenderDetailPage() {
     (j) =>
       j.jobType === 'TENDER_SUMMARY' &&
       j.tenderVersionNumber === tender.currentVersion &&
-      !(
-        j.status === 'COMPLETED' &&
-        (j.result?.reviewStatus === 'APPROVED' || j.result?.reviewStatus === 'OVERRIDDEN')
-      ),
+      j.status !== 'COMPLETED',
   );
   const activeSummaryJob = approvedSummary
     ? undefined
