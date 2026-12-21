@@ -1,0 +1,8 @@
+environment              = "staging"
+aws_region               = "us-east-1"
+db_instance_class        = "db.t4g.micro"
+db_allocated_storage_gb  = 20
+db_multi_az              = false
+db_backup_retention_days = 7
+frontend_origin          = "https://staging.tenderly.example.com"
+acm_certificate_arn      = "arn:aws:acm:us-east-1:000000000000:certificate/replace-with-staging-cert"

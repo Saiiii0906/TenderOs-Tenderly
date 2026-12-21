@@ -1,0 +1,135 @@
+# Tenderly Production Container Stack (External Managed RDS PostgreSQL + AWS S3)
+# Usage:
+#   docker compose -f docker-compose.prod.yml --env-file .env.production config
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+#
+# Never commit .env.production. Inject secrets via AWS Secrets Manager / CI secret store.
+
+services:
+  clamav:
+    image: clamav/clamav:stable
+    container_name: tenderly-clamav
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      CLAMAV_NO_FRESHCLAM: "false"
+    volumes:
+      - clamav_db:/var/lib/clamav
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 120s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    container_name: tenderly-api
+    depends_on:
+      clamav:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:?FRONTEND_ORIGIN is required}
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
+      DIRECT_DATABASE_URL: ${DIRECT_DATABASE_URL:-}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?JWT_ACCESS_SECRET is required}
+      JWT_ISSUER: ${JWT_ISSUER:-tenderly-api}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-tenderly-web}
+      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET is required}
+      MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:?MFA_ENCRYPTION_KEY is required}
+      COOKIE_SECURE: "true"
+      ALLOW_DEV_SEED: "false"
+      SWAGGER_ENABLED: "false"
+      STORAGE_PROVIDER: aws_s3
+      S3_REGION: ${S3_REGION:?S3_REGION is required}
+      S3_BUCKET: ${S3_BUCKET:?S3_BUCKET is required}
+      S3_FORCE_PATH_STYLE: "false"
+      SCANNER_MODE: clamav
+      CLAMAV_HOST: clamav
+      CLAMAV_PORT: 3310
+      SMTP_HOST: ${SMTP_HOST:?SMTP_HOST is required}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_FROM: ${SMTP_FROM:?SMTP_FROM is required}
+      OUTBOX_WORKER_ENABLED: "true"
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-2024-08-06}
+      AI_DAILY_ORG_LIMIT: ${AI_DAILY_ORG_LIMIT:-100}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "127.0.0.1:${API_PORT:-3000}:3000"
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+    restart: unless-stopped
+
+  ai-worker:
+    build:
+      context: ./services/ai-worker
+      dockerfile: Dockerfile
+    container_name: tenderly-ai-worker
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      ENV: production
+      PORT: 8001
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
+      S3_REGION: ${S3_REGION:?S3_REGION is required}
+      S3_BUCKET: ${S3_BUCKET:?S3_BUCKET is required}
+      S3_FORCE_PATH_STYLE: "false"
+      AI_MODE: openai
+      OPENAI_API_KEY: ${OPENAI_API_KEY:?OPENAI_API_KEY is required}
+      OPENAI_ORG_ID: ${OPENAI_ORG_ID:-}
+      OPENAI_PROJECT_ID: ${OPENAI_PROJECT_ID:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-2024-08-06}
+      OPENAI_TIMEOUT_SECONDS: ${OPENAI_TIMEOUT_SECONDS:-120}
+      OPENAI_ZDR_VERIFIED: ${OPENAI_ZDR_VERIFIED:?OPENAI_ZDR_VERIFIED must be true in production}
+      WORKER_POLL_INTERVAL_SECONDS: "1.0"
+      WORKER_LEASE_SECONDS: "300"
+      WORKER_ENABLED: "true"
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "127.0.0.1:${AI_WORKER_PORT:-8001}:8001"
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+      args:
+        VITE_API_MODE: http
+        VITE_API_BASE_URL: /api/v1
+    container_name: tenderly-web
+    depends_on:
+      api:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    restart: unless-stopped
+
+volumes:
+  clamav_db:
