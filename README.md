@@ -4,7 +4,7 @@ Tenderly is an enterprise-grade, multi-tenant eProcurement platform where buying
 
 ---
 
-## Demo / Preview
+## Preview
 
 <p align="center">
   <img src="webapp_demo/preview.gif" alt="Tenderly App Auto-Scrolling Preview (Landing, Sign-In, Organization Onboarding, Buyer Dashboard)" width="900" />
@@ -17,7 +17,6 @@ Tenderly is an enterprise-grade, multi-tenant eProcurement platform where buying
 | 1. Landing (Light Mode) | 2. Landing (Dark Mode) | 3. Sign-In Workspace | 4. Organization Onboarding | 5. Buyer Dashboard |
 | :---: | :---: | :---: | :---: | :---: |
 | [<img src="webapp_demo/1.png" alt="Landing Page Light Mode" width="170" />](webapp_demo/1.png) | [<img src="webapp_demo/2.png" alt="Landing Page Dark Mode" width="170" />](webapp_demo/2.png) | [<img src="webapp_demo/3.png" alt="Sign-In Page" width="170" />](webapp_demo/3.png) | [<img src="webapp_demo/4.png" alt="Organization Onboarding Page" width="170" />](webapp_demo/4.png) | [<img src="webapp_demo/5.png" alt="Procurement Operations Dashboard" width="170" />](webapp_demo/5.png) |
-| [Open 1.png](webapp_demo/1.png) | [Open 2.png](webapp_demo/2.png) | [Open 3.png](webapp_demo/3.png) | [Open 4.png](webapp_demo/4.png) | [Open 5.png](webapp_demo/5.png) |
 
 ---
 
