@@ -186,9 +186,6 @@ export const mockApiClient: TenderlyApiClient = {
     if (!user || input.password.length < 4) {
       throw makeError(401, 'INVALID_CREDENTIALS', 'Invalid email or password.');
     }
-    if (user.mfaEnabled && !input.totpCode?.trim()) {
-      throw makeError(401, 'MFA_REQUIRED', 'Enter your 6-digit TOTP verification code.');
-    }
     const memberships = db.memberships.filter((m) => m.userId === user.id && m.status === 'ACTIVE');
     const firstMembership = memberships[0] ?? null;
     activeUserId = user.id;

@@ -38,34 +38,33 @@
 .t-btn--primary {
   background-color: var(--color-primary);
   color: var(--color-on-primary);
-  box-shadow: 0 2px 8px rgba(15, 118, 110, 0.22);
+  box-shadow: var(--shadow-sm);
 }
 .t-btn--primary:hover:not(:disabled) {
   background-color: var(--color-primary-hover);
-  box-shadow: 0 8px 20px rgba(13, 148, 136, 0.35);
+  box-shadow: 0 2px 6px rgba(15, 118, 110, 0.2), 0 4px 12px rgba(15, 118, 110, 0.14);
 }
 
 .t-btn--secondary {
   background-color: var(--color-surface);
   color: var(--color-text-primary);
   border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-sm);
 }
 .t-btn--secondary:hover:not(:disabled) {
   background-color: var(--color-surface-subtle);
-  border-color: #94a3b8;
-  box-shadow: var(--shadow-sm);
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-md);
 }
 
 .t-btn--hero-glass {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.08);
   color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.28);
-  backdrop-filter: blur(8px);
+  border-color: rgba(255, 255, 255, 0.24);
 }
 .t-btn--hero-glass:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.18);
-  border-color: rgba(94, 234, 212, 0.65);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(94, 234, 212, 0.55);
 }
 
 .t-btn--hero-ghost {
@@ -134,8 +133,8 @@
 }
 
 .t-feature-card:hover {
-  border-color: rgba(13, 148, 136, 0.55);
-  box-shadow: 0 14px 30px -10px rgba(6, 78, 59, 0.16);
+  border-color: rgba(13, 148, 136, 0.45);
+  box-shadow: var(--shadow-md);
 }
 
 .t-feature-card__icon {

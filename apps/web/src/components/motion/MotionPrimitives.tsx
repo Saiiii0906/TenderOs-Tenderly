@@ -499,10 +499,10 @@ export function HeroWorkflowGraphic() {
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       style={{
-        padding: '22px',
-        background: '#FFFFFF',
-        border: '1px solid rgba(167, 243, 208, 0.8)',
-        boxShadow: '0 20px 44px -16px rgba(3, 26, 21, 0.45)',
+        padding: '24px',
+        background: 'var(--color-surface)',
+        border: '1px solid var(--color-border)',
+        boxShadow: 'var(--shadow-lg)',
       }}
       aria-label="End-to-End Sealed Procurement Pipeline"
     >
@@ -654,8 +654,8 @@ export function HeroWorkflowGraphic() {
             style={{
               padding: '16px',
               borderRadius: 'var(--radius-md)',
-              background: 'linear-gradient(135deg, #F0FDFA 0%, #F8FAFC 100%)',
-              border: '1px solid #99F6E4',
+              background: 'var(--color-surface-subtle)',
+              border: '1px solid var(--color-border)',
               display: 'flex',
               flexDirection: 'column',
               gap: 8,
@@ -698,10 +698,10 @@ export function HeroWorkflowGraphic() {
                 {current.badge}
               </span>
             </div>
-            <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#1E293B' }}>
+            <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--color-text-primary)' }}>
               {current.summary}
             </div>
-            <div style={{ fontSize: '0.8125rem', color: '#475569', lineHeight: 1.45 }}>
+            <div style={{ fontSize: '0.8125rem', color: 'var(--color-text-secondary)', lineHeight: 1.45 }}>
               {current.detail}
             </div>
           </motion.div>

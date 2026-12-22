@@ -16,16 +16,20 @@ function renderAtRoute(initialRoute: string) {
   return { qc };
 }
 
-async function signInAsPersona(personaLabelMatch: RegExp) {
-  const btn = await screen.findByRole('button', { name: personaLabelMatch });
-  await userEvent.click(btn);
+async function signInAsPersona(email: string) {
+  const emailInput = await screen.findByLabelText(/Work Email/i);
+  const passwordInput = screen.getByLabelText(/^Password/i);
+  await userEvent.clear(emailInput);
+  await userEvent.type(emailInput, email);
+  await userEvent.clear(passwordInput);
+  await userEvent.type(passwordInput, 'demo-only-pass');
   await userEvent.click(screen.getByRole('button', { name: /^Sign In$/i }));
 }
 
 describe('Phase 4 Integration Workflows', () => {
   it('clears TanStack Query cache cleanly on Organization Switch', async () => {
     const { qc } = renderAtRoute('/login');
-    await signInAsPersona(/Procurement Officer \(Elena Vance\)/i);
+    await signInAsPersona('officer@northstar.dev');
 
     await waitFor(() => {
       expect(screen.getAllByText(/TND-2026-104/).length).toBeGreaterThan(0);
@@ -44,7 +48,7 @@ describe('Phase 4 Integration Workflows', () => {
 
   it('allows Procurement Officer to create draft in TenderWizardPage and publish', async () => {
     renderAtRoute('/login');
-    await signInAsPersona(/Procurement Officer \(Elena Vance\)/i);
+    await signInAsPersona('officer@northstar.dev');
 
     await waitFor(() => {
       expect(screen.getAllByRole('button', { name: /Create Tender/i }).length).toBeGreaterThan(0);
@@ -78,7 +82,7 @@ describe('Phase 4 Integration Workflows', () => {
 
   it('allows Vendor to acknowledge Tender Amendment v2 and submit Proposal for Receipt', async () => {
     renderAtRoute('/login');
-    await signInAsPersona(/Vendor — Apex CleanGrid/i);
+    await signInAsPersona('vendor@apexcleangrid.dev');
 
     await waitFor(() => {
       expect(screen.getAllByText(/TND-2026-104/).length).toBeGreaterThan(0);
@@ -104,7 +108,7 @@ describe('Phase 4 Integration Workflows', () => {
 
   it('requires COI clearance before unlocking Technical Evaluation workspace', async () => {
     renderAtRoute('/login');
-    await signInAsPersona(/Evaluator \(Dr\. Marcus Chen\)/i);
+    await signInAsPersona('evaluator@northstar.dev');
 
     await waitFor(() => {
       expect(screen.getAllByText(/TND-2026-098/).length).toBeGreaterThan(0);
@@ -134,7 +138,7 @@ describe('Phase 4 Integration Workflows', () => {
 
   it('enforces Separation of Duties in Dual Approval awards and allows Org Admin approval', async () => {
     renderAtRoute('/login');
-    await signInAsPersona(/Org Admin Buyer \(Clara Sterling\)/i);
+    await signInAsPersona('org.admin@northstar.dev');
 
     await waitFor(() => {
       expect(screen.getAllByText('TND-2026-089').length).toBeGreaterThan(0);
@@ -162,7 +166,7 @@ describe('Phase 4 Integration Workflows', () => {
 
   it('enforces Platform Admin Blindness across UI and data queries', async () => {
     renderAtRoute('/login');
-    await signInAsPersona(/Platform Admin \(Jordan Hayes\)/i);
+    await signInAsPersona('platform.admin@tenderly.dev');
 
     await waitFor(() => {
       expect(screen.getByText(/Platform Administration/i)).toBeInTheDocument();

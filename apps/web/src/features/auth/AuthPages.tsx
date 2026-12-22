@@ -1,8 +1,8 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { Check, Eye, EyeOff, Lock, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, Lock, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../../app/AuthContext';
 import { apiClient } from '../../services/apiClient';
 import { getRoleHomePath } from '../../utilities/permissions';
@@ -12,62 +12,25 @@ import { Button, Select, StatusBadge, TextInput } from '../../components/ui';
 import { InlineAlert } from '../../components/feedback';
 import type { OrgType } from '../../types/domain';
 
-const DEV_PERSONAS = [
-  {
-    label: 'Procurement Officer (Elena Vance)',
-    roleTag: 'BUYER',
-    email: 'officer@northstar.dev',
-    mfa: '123456',
-  },
-  {
-    label: 'Org Admin Buyer (Clara Sterling)',
-    roleTag: 'ORG ADMIN',
-    email: 'org.admin@northstar.dev',
-    mfa: '123456',
-  },
-  {
-    label: 'Evaluator (Dr. Marcus Chen)',
-    roleTag: 'EVALUATOR',
-    email: 'evaluator@northstar.dev',
-    mfa: '',
-  },
-  {
-    label: 'Vendor — Apex CleanGrid (Priya Nair)',
-    roleTag: 'VENDOR',
-    email: 'vendor@apexcleangrid.dev',
-    mfa: '',
-  },
-  {
-    label: 'Platform Admin (Jordan Hayes)',
-    roleTag: 'PLATFORM',
-    email: 'platform.admin@tenderly.dev',
-    mfa: '123456',
-  },
-];
-
 export function LoginPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { login } = useAuth();
   const prefersReduced = useReducedMotion();
-  const passwordRef = useRef<HTMLInputElement | null>(null);
-  const [email, setEmail] = useState('officer@northstar.dev');
-  const [password, setPassword] = useState(apiClient.isMockMode ? 'demo-only-pass' : '');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [totpCode, setTotpCode] = useState(apiClient.isMockMode ? '123456' : '');
   const [showReset, setShowReset] = useState(false);
   const [resetSent, setResetSent] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-
-  const selectedPersona = DEV_PERSONAS.find((p) => p.email === email) ?? null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
     setLoading(true);
     try {
-      const membership = await login({ email, password, totpCode });
+      const membership = await login({ email, password });
       const fallbackHome = getRoleHomePath(membership?.role ?? null, membership?.orgType ?? null);
       const returnTo = searchParams.get('returnTo');
       const canUseReturnTo =
@@ -89,158 +52,43 @@ export function LoginPage() {
     <PageTransition>
       <div
         style={{
-          maxWidth: 1080,
-          margin: '32px auto',
+          maxWidth: 460,
+          margin: 'clamp(32px, 6vw, 64px) auto',
           padding: '0 20px',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
-          gap: 24,
-          alignItems: 'stretch',
         }}
       >
         <div
-          className="card card-padded stack-md"
+          className="card stack-md"
           style={{
-            position: 'relative',
-            overflow: 'hidden',
-            background: 'linear-gradient(155deg, #06211c 0%, #0f172a 70%)',
-            color: '#F8FAFC',
-            borderColor: '#1e293b',
+            padding: 'clamp(24px, 4vw, 32px)',
+            boxShadow: 'var(--shadow-md)',
           }}
         >
-          <motion.div
-            aria-hidden="true"
-            style={{
-              position: 'absolute',
-              top: -60,
-              right: -60,
-              width: 220,
-              height: 220,
-              borderRadius: '9999px',
-              background: 'radial-gradient(circle, rgba(20, 184, 166, 0.22) 0%, transparent 70%)',
-              pointerEvents: 'none',
-            }}
-            animate={
-              prefersReduced ? undefined : { scale: [1, 1.18, 1], opacity: [0.6, 0.95, 0.6] }
-            }
-            transition={{ repeat: Infinity, duration: 5.5, ease: 'easeInOut' }}
-          />
-
-          <div className="row-wrap" style={{ position: 'relative', zIndex: 1 }}>
-            <motion.span
-              animate={prefersReduced ? undefined : { rotate: [0, 4, -4, 0] }}
-              transition={{ repeat: Infinity, duration: 6, ease: 'easeInOut' }}
-              style={{ display: 'inline-flex' }}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: 'var(--radius-md)',
+                background: 'var(--color-primary-subtle)',
+                border: '1px solid var(--color-border)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
             >
-              <ShieldCheck size={24} color="#2DD4BF" aria-hidden="true" />
-            </motion.span>
-            <span style={{ fontWeight: 700, fontSize: '1.125rem' }}>
-              Role-Based Workspace Access
-            </span>
-          </div>
-          <p style={{ fontSize: '0.875rem', color: '#CBD5E1', position: 'relative', zIndex: 1 }}>
-            Select a role below to sign in with tenant isolation and sealed bid protection.
-          </p>
-          <div className="stack-sm" style={{ marginTop: 4, position: 'relative', zIndex: 1 }}>
-            <div style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#5EEAD4' }}>
-              Quick Sign-In Personas
+              <ShieldCheck size={20} color="var(--color-primary)" aria-hidden="true" />
             </div>
-            {DEV_PERSONAS.map((p) => {
-              const isSelected = email === p.email;
-              return (
-                <motion.button
-                  key={p.email}
-                  type="button"
-                  whileHover={prefersReduced ? undefined : { x: 4 }}
-                  whileTap={prefersReduced ? undefined : { scale: 0.99 }}
-                  onClick={() => {
-                    setEmail(p.email);
-                    setPassword(apiClient.isMockMode ? 'demo-only-pass' : '');
-                    setTotpCode(p.mfa);
-                    setErrorMsg(null);
-                    setShowReset(false);
-                    passwordRef.current?.focus();
-                  }}
-                  style={{
-                    position: 'relative',
-                    textAlign: 'left',
-                    padding: '10px 12px',
-                    borderRadius: 'var(--radius-md)',
-                    border: isSelected ? '1px solid #14B8A6' : '1px solid #334155',
-                    background: isSelected ? 'rgba(20, 184, 166, 0.14)' : 'rgba(30, 41, 59, 0.8)',
-                    color: '#F8FAFC',
-                    fontSize: '0.8125rem',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 10,
-                    transition: 'border-color 0.2s ease, background-color 0.2s ease',
-                  }}
-                >
-                  <div>
-                    <div style={{ fontWeight: 600 }}>{p.label}</div>
-                    <div className="mono" style={{ fontSize: '0.72rem', color: '#94A3B8' }}>
-                      {p.email} {p.mfa ? '• MFA 123456' : '• No MFA'}
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                    <span
-                      className="mono"
-                      style={{
-                        fontSize: '0.68rem',
-                        fontWeight: 700,
-                        padding: '2px 7px',
-                        borderRadius: '9999px',
-                        background: isSelected ? '#0F766E' : '#0F172A',
-                        color: isSelected ? '#FFFFFF' : '#94A3B8',
-                      }}
-                    >
-                      {p.roleTag}
-                    </span>
-                    {isSelected ? <Check size={15} color="#2DD4BF" aria-hidden="true" /> : null}
-                  </div>
-                </motion.button>
-              );
-            })}
+            <div>
+              <h1 className="page-title" style={{ fontSize: '1.375rem' }}>
+                Sign In to Tenderly
+              </h1>
+              <p className="page-subtitle" style={{ marginTop: 2 }}>
+                Enter your organization email and password.
+              </p>
+            </div>
           </div>
-        </div>
-
-        <div className="card card-padded stack-md">
-          <div>
-            <h1 className="page-title">Sign In to Tenderly</h1>
-            <p className="page-subtitle">Sign in with your organization credentials.</p>
-          </div>
-
-          <AnimatePresence mode="wait">
-            {selectedPersona && !showReset ? (
-              <motion.div
-                key={selectedPersona.email}
-                initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: -4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 4 }}
-                transition={{ duration: prefersReduced ? 0.01 : 0.18 }}
-                style={{
-                  padding: '8px 12px',
-                  borderRadius: 'var(--radius-md)',
-                  background: 'var(--color-primary-subtle)',
-                  border: '1px solid var(--color-success-border)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 8,
-                  fontSize: '0.8125rem',
-                }}
-              >
-                <span style={{ fontWeight: 600, color: 'var(--color-primary)' }}>
-                  {selectedPersona.label}
-                </span>
-                <span className="mono" style={{ fontSize: '0.72rem', color: 'var(--color-text-secondary)' }}>
-                  {selectedPersona.roleTag}
-                </span>
-              </motion.div>
-            ) : null}
-          </AnimatePresence>
 
           {errorMsg ? (
             <InlineAlert tone="error" title="Authentication Failed">
@@ -254,24 +102,25 @@ export function LoginPage() {
                 key="login-form"
                 onSubmit={handleSubmit}
                 className="stack-md"
-                initial={prefersReduced ? { opacity: 1 } : { opacity: 0, x: -6 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: 6 }}
-                transition={{ duration: prefersReduced ? 0.01 : 0.2 }}
+                initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                transition={{ duration: prefersReduced ? 0.01 : 0.18 }}
               >
                 <TextInput
                   label="Work Email"
                   type="email"
                   required
+                  placeholder="name@organization.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
                 <div style={{ position: 'relative' }}>
                   <TextInput
-                    ref={passwordRef}
                     label="Password"
                     type={showPassword ? 'text' : 'password'}
                     required
+                    placeholder="Enter your password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     style={{ paddingRight: 42 }}
@@ -302,12 +151,6 @@ export function LoginPage() {
                     )}
                   </button>
                 </div>
-                <TextInput
-                  label="6-Digit TOTP MFA Code (if enabled)"
-                  value={totpCode}
-                  onChange={(e) => setTotpCode(e.target.value)}
-                  placeholder="123456"
-                />
                 <div className="row-wrap" style={{ justifyContent: 'space-between' }}>
                   <button
                     type="button"
@@ -339,10 +182,10 @@ export function LoginPage() {
               <motion.div
                 key="reset-form"
                 className="stack-md"
-                initial={prefersReduced ? { opacity: 1 } : { opacity: 0, x: 6 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={prefersReduced ? { opacity: 0 } : { opacity: 0, x: -6 }}
-                transition={{ duration: prefersReduced ? 0.01 : 0.2 }}
+                initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                transition={{ duration: prefersReduced ? 0.01 : 0.18 }}
               >
                 <TextInput
                   label="Account Email for Password Reset"
