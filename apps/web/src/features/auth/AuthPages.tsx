@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { Eye, EyeOff, Lock, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Lock, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../../app/AuthContext';
 import { apiClient } from '../../services/apiClient';
 import { getRoleHomePath } from '../../utilities/permissions';
@@ -48,194 +48,425 @@ export function LoginPage() {
     }
   };
 
+  const statusLabel = loading
+    ? 'Authenticating'
+    : email.includes('@') && password.length >= 4
+      ? 'Credentials Ready'
+      : 'Secure Session';
+
   return (
     <PageTransition>
       <div
         style={{
-          maxWidth: 460,
-          margin: 'clamp(32px, 6vw, 64px) auto',
-          padding: '0 20px',
+          position: 'relative',
+          minHeight: 'calc(100vh - 180px)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: 'clamp(32px, 5vw, 56px) 20px',
+          overflow: 'hidden',
         }}
       >
+        {/* Minimal Architectural Background Motion */}
         <div
-          className="card stack-md"
+          aria-hidden="true"
           style={{
-            padding: 'clamp(24px, 4vw, 32px)',
-            boxShadow: 'var(--shadow-md)',
+            position: 'absolute',
+            inset: 0,
+            pointerEvents: 'none',
+            zIndex: 0,
+            overflow: 'hidden',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <motion.div
+            style={{
+              position: 'absolute',
+              top: '10%',
+              left: '14%',
+              width: 360,
+              height: 360,
+              borderRadius: '9999px',
+              background:
+                'radial-gradient(circle, rgba(20, 184, 166, 0.11) 0%, transparent 70%)',
+              filter: 'blur(24px)',
+            }}
+            animate={
+              prefersReduced
+                ? undefined
+                : { x: [0, 32, -16, 0], y: [0, -20, 14, 0], scale: [1, 1.08, 0.96, 1] }
+            }
+            transition={{ repeat: Infinity, duration: 16, ease: 'easeInOut' }}
+          />
+          <motion.div
+            style={{
+              position: 'absolute',
+              bottom: '8%',
+              right: '14%',
+              width: 400,
+              height: 400,
+              borderRadius: '9999px',
+              background:
+                'radial-gradient(circle, rgba(16, 185, 129, 0.09) 0%, transparent 70%)',
+              filter: 'blur(28px)',
+            }}
+            animate={
+              prefersReduced
+                ? undefined
+                : { x: [0, -28, 18, 0], y: [0, 22, -14, 0], scale: [1, 1.06, 0.95, 1] }
+            }
+            transition={{ repeat: Infinity, duration: 19, delay: 1, ease: 'easeInOut' }}
+          />
+          <svg
+            viewBox="0 0 1200 600"
+            fill="none"
+            preserveAspectRatio="xMidYMid slice"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              opacity: 0.28,
+            }}
+          >
+            <motion.path
+              d="M-60 440 C 260 320, 520 490, 820 300 C 990 190, 1120 240, 1260 120"
+              stroke="var(--color-accent)"
+              strokeOpacity="0.35"
+              strokeWidth="1.25"
+              strokeDasharray="8 8"
+              animate={prefersReduced ? undefined : { strokeDashoffset: [0, -64] }}
+              transition={{ repeat: Infinity, duration: 8, ease: 'linear' }}
+            />
+            <motion.path
+              d="M-40 180 C 240 260, 480 110, 790 220 C 980 290, 1110 210, 1260 320"
+              stroke="var(--color-primary)"
+              strokeOpacity="0.22"
+              strokeWidth="1"
+              strokeDasharray="5 9"
+              animate={prefersReduced ? undefined : { strokeDashoffset: [0, 56] }}
+              transition={{ repeat: Infinity, duration: 11, ease: 'linear' }}
+            />
+            <motion.circle
+              cx="230"
+              cy="205"
+              r="3"
+              fill="var(--color-accent)"
+              animate={prefersReduced ? undefined : { opacity: [0.25, 0.9, 0.25], r: [2.5, 4, 2.5] }}
+              transition={{ repeat: Infinity, duration: 4.4, ease: 'easeInOut' }}
+            />
+            <motion.circle
+              cx="960"
+              cy="235"
+              r="3"
+              fill="var(--color-accent)"
+              animate={prefersReduced ? undefined : { opacity: [0.25, 0.9, 0.25], r: [2.5, 4, 2.5] }}
+              transition={{ repeat: Infinity, duration: 5.2, delay: 1.3, ease: 'easeInOut' }}
+            />
+          </svg>
+        </div>
+
+        <motion.div
+          initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 14, scale: 0.99 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: prefersReduced ? 0.01 : 0.35, ease: [0.22, 1, 0.36, 1] }}
+          className="card"
+          style={{
+            position: 'relative',
+            zIndex: 1,
+            width: '100%',
+            maxWidth: 460,
+            overflow: 'hidden',
+            boxShadow: 'var(--shadow-lg)',
+          }}
+        >
+          {/* Precision Top Accent Beam */}
+          <motion.div
+            aria-hidden="true"
+            initial={prefersReduced ? { scaleX: 1 } : { scaleX: 0 }}
+            animate={{ scaleX: 1 }}
+            transition={{ duration: prefersReduced ? 0.01 : 0.55, ease: [0.22, 1, 0.36, 1] }}
+            style={{
+              height: 3,
+              transformOrigin: 'left',
+              background: 'linear-gradient(90deg, var(--color-primary), var(--color-accent))',
+            }}
+          />
+
+          <div className="stack-md" style={{ padding: 'clamp(24px, 4vw, 34px)' }}>
             <div
               style={{
-                width: 40,
-                height: 40,
-                borderRadius: 'var(--radius-md)',
-                background: 'var(--color-primary-subtle)',
-                border: '1px solid var(--color-border)',
-                display: 'inline-flex',
+                display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
+                justifyContent: 'space-between',
+                gap: 12,
+                flexWrap: 'wrap',
               }}
             >
-              <ShieldCheck size={20} color="var(--color-primary)" aria-hidden="true" />
-            </div>
-            <div>
-              <h1 className="page-title" style={{ fontSize: '1.375rem' }}>
-                Sign In to Tenderly
-              </h1>
-              <p className="page-subtitle" style={{ marginTop: 2 }}>
-                Enter your organization email and password.
-              </p>
-            </div>
-          </div>
-
-          {errorMsg ? (
-            <InlineAlert tone="error" title="Authentication Failed">
-              {errorMsg}
-            </InlineAlert>
-          ) : null}
-
-          <AnimatePresence mode="wait">
-            {!showReset ? (
-              <motion.form
-                key="login-form"
-                onSubmit={handleSubmit}
-                className="stack-md"
-                initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
-                transition={{ duration: prefersReduced ? 0.01 : 0.18 }}
-              >
-                <TextInput
-                  label="Work Email"
-                  type="email"
-                  required
-                  placeholder="name@organization.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-                <div style={{ position: 'relative' }}>
-                  <TextInput
-                    label="Password"
-                    type={showPassword ? 'text' : 'password'}
-                    required
-                    placeholder="Enter your password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    style={{ paddingRight: 42 }}
-                  />
-                  <button
-                    type="button"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    onClick={() => setShowPassword((v) => !v)}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <div
+                  style={{
+                    position: 'relative',
+                    width: 44,
+                    height: 44,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  <motion.svg
+                    aria-hidden="true"
+                    viewBox="0 0 44 44"
+                    style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
+                    animate={prefersReduced ? undefined : { rotate: 360 }}
+                    transition={{ repeat: Infinity, duration: 18, ease: 'linear' }}
+                  >
+                    <circle
+                      cx="22"
+                      cy="22"
+                      r="20"
+                      fill="none"
+                      stroke="var(--color-accent)"
+                      strokeOpacity="0.4"
+                      strokeWidth="1.25"
+                      strokeDasharray="6 6"
+                    />
+                  </motion.svg>
+                  <div
                     style={{
-                      position: 'absolute',
-                      right: 8,
-                      bottom: 6,
-                      width: 30,
-                      height: 30,
-                      border: 'none',
-                      background: 'transparent',
-                      color: 'var(--color-text-muted)',
-                      cursor: 'pointer',
+                      width: 34,
+                      height: 34,
+                      borderRadius: 'var(--radius-full)',
+                      background: 'var(--color-primary-subtle)',
+                      border: '1px solid var(--color-border)',
                       display: 'inline-flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                     }}
                   >
-                    {showPassword ? (
-                      <EyeOff size={16} aria-hidden="true" />
-                    ) : (
-                      <Eye size={16} aria-hidden="true" />
-                    )}
-                  </button>
+                    <ShieldCheck size={18} color="var(--color-primary)" aria-hidden="true" />
+                  </div>
                 </div>
-                <div className="row-wrap" style={{ justifyContent: 'space-between' }}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowReset(true);
-                      setResetSent(false);
-                    }}
-                    style={{
-                      border: 'none',
-                      background: 'transparent',
-                      color: 'var(--color-primary)',
-                      fontSize: '0.8125rem',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      padding: 0,
-                    }}
-                  >
-                    Forgot Password?
-                  </button>
-                  <Link to="/register" style={{ fontSize: '0.8125rem', fontWeight: 600 }}>
-                    Register Organization
-                  </Link>
+                <div>
+                  <h1 className="page-title" style={{ fontSize: '1.375rem' }}>
+                    Sign In to Tenderly
+                  </h1>
+                  <p className="page-subtitle" style={{ marginTop: 2 }}>
+                    Enter your organization credentials.
+                  </p>
                 </div>
-                <Button type="submit" loading={loading}>
-                  Sign In
-                </Button>
-              </motion.form>
-            ) : (
-              <motion.div
-                key="reset-form"
-                className="stack-md"
-                initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
-                transition={{ duration: prefersReduced ? 0.01 : 0.18 }}
+              </div>
+
+              <span
+                className="mono"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  fontSize: '0.7rem',
+                  fontWeight: 600,
+                  padding: '4px 9px',
+                  borderRadius: 'var(--radius-full)',
+                  background: 'var(--color-surface-subtle)',
+                  border: '1px solid var(--color-border)',
+                  color: 'var(--color-text-secondary)',
+                }}
               >
-                <TextInput
-                  label="Account Email for Password Reset"
-                  type="email"
-                  value={email}
-                  onChange={(e) => {
-                    setErrorMsg(null);
-                    setResetSent(false);
-                    setEmail(e.target.value);
+                <motion.span
+                  style={{
+                    width: 6,
+                    height: 6,
+                    borderRadius: '9999px',
+                    background: 'var(--color-accent)',
+                    display: 'inline-block',
                   }}
+                  animate={
+                    prefersReduced ? undefined : { scale: [1, 1.45, 1], opacity: [0.6, 1, 0.6] }
+                  }
+                  transition={{ repeat: Infinity, duration: 2, ease: 'easeInOut' }}
                 />
-                {resetSent ? (
-                  <InlineAlert tone="success" title="Reset Instructions Dispatched">
-                    If an active account matches that email, password reset instructions have been
-                    dispatched.
-                  </InlineAlert>
-                ) : null}
-                <div className="row-wrap">
-                  <Button
-                    onClick={async () => {
+                <AnimatePresence mode="wait">
+                  <motion.span
+                    key={statusLabel}
+                    initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 2 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -2 }}
+                    transition={{ duration: 0.16 }}
+                  >
+                    {statusLabel}
+                  </motion.span>
+                </AnimatePresence>
+              </span>
+            </div>
+
+            {errorMsg ? (
+              <InlineAlert tone="error" title="Authentication Failed">
+                {errorMsg}
+              </InlineAlert>
+            ) : null}
+
+            <AnimatePresence mode="wait">
+              {!showReset ? (
+                <motion.form
+                  key="login-form"
+                  onSubmit={handleSubmit}
+                  className="stack-md"
+                  initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                  transition={{ duration: prefersReduced ? 0.01 : 0.2 }}
+                >
+                  <TextInput
+                    label="Work Email"
+                    type="email"
+                    required
+                    placeholder="name@organization.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                  <div style={{ position: 'relative' }}>
+                    <TextInput
+                      label="Password"
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      placeholder="Enter your password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      style={{ paddingRight: 42 }}
+                    />
+                    <button
+                      type="button"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      onClick={() => setShowPassword((v) => !v)}
+                      style={{
+                        position: 'absolute',
+                        right: 8,
+                        bottom: 6,
+                        width: 30,
+                        height: 30,
+                        border: 'none',
+                        background: 'transparent',
+                        color: 'var(--color-text-muted)',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      {showPassword ? (
+                        <EyeOff size={16} aria-hidden="true" />
+                      ) : (
+                        <Eye size={16} aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
+                  <div className="row-wrap" style={{ justifyContent: 'space-between' }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowReset(true);
+                        setResetSent(false);
+                      }}
+                      style={{
+                        border: 'none',
+                        background: 'transparent',
+                        color: 'var(--color-primary)',
+                        fontSize: '0.8125rem',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        padding: 0,
+                      }}
+                    >
+                      Forgot Password?
+                    </button>
+                    <Link to="/register" style={{ fontSize: '0.8125rem', fontWeight: 600 }}>
+                      Register Organization
+                    </Link>
+                  </div>
+                  <Button type="submit" loading={loading}>
+                    <span>Sign In</span>
+                    {!loading ? (
+                      <ArrowRight size={15} className="t-btn__arrow" aria-hidden="true" />
+                    ) : null}
+                  </Button>
+                </motion.form>
+              ) : (
+                <motion.div
+                  key="reset-form"
+                  className="stack-md"
+                  initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                  transition={{ duration: prefersReduced ? 0.01 : 0.2 }}
+                >
+                  <TextInput
+                    label="Account Email for Password Reset"
+                    type="email"
+                    value={email}
+                    onChange={(e) => {
                       setErrorMsg(null);
                       setResetSent(false);
-                      try {
-                        if (apiClient.requestPasswordReset) {
-                          await apiClient.requestPasswordReset(email);
+                      setEmail(e.target.value);
+                    }}
+                  />
+                  {resetSent ? (
+                    <InlineAlert tone="success" title="Reset Instructions Dispatched">
+                      If an active account matches that email, password reset instructions have been
+                      dispatched.
+                    </InlineAlert>
+                  ) : null}
+                  <div className="row-wrap">
+                    <Button
+                      onClick={async () => {
+                        setErrorMsg(null);
+                        setResetSent(false);
+                        try {
+                          if (apiClient.requestPasswordReset) {
+                            await apiClient.requestPasswordReset(email);
+                          }
+                          setResetSent(true);
+                        } catch (err) {
+                          setErrorMsg(
+                            err instanceof Error
+                              ? err.message
+                              : 'Unable to send reset instructions.',
+                          );
                         }
-                        setResetSent(true);
-                      } catch (err) {
-                        setErrorMsg(
-                          err instanceof Error ? err.message : 'Unable to send reset instructions.',
-                        );
-                      }
-                    }}
-                  >
-                    Send Reset Link
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    onClick={() => {
-                      setErrorMsg(null);
-                      setShowReset(false);
-                    }}
-                  >
-                    Back to Sign In
-                  </Button>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
+                      }}
+                    >
+                      Send Reset Link
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        setErrorMsg(null);
+                        setShowReset(false);
+                      }}
+                    >
+                      Back to Sign In
+                    </Button>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          <div
+            style={{
+              padding: '10px clamp(24px, 4vw, 34px)',
+              background: 'var(--color-surface-subtle)',
+              borderTop: '1px solid var(--color-border)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              fontSize: '0.75rem',
+              color: 'var(--color-text-muted)',
+            }}
+          >
+            <span>Encrypted Session</span>
+            <span>Role-Based Access</span>
+          </div>
+        </motion.div>
       </div>
     </PageTransition>
   );
