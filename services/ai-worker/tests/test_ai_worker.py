@@ -511,3 +511,41 @@ def test_openai_error_scrubbing_redacts_api_keys() -> None:
     assert "sk-proj-" not in str(exc_info.value)
     assert "ABCDEFGHIJKLMNOPQRSTUVWXYZ1234" not in str(exc_info.value)
     assert str(exc_info.value) == "Upstream failure with leaked Bearer [REDACTED_API_KEY]"
+
+
+def test_ollama_mode_structured_output_and_zero_cost() -> None:
+    import json
+    from decimal import Decimal
+
+    fake_settings = _make_settings(
+        ENV="development",
+        AI_MODE="ollama",
+        OLLAMA_BASE_URL="http://127.0.0.1:11434/v1",
+        OLLAMA_MODEL="qwen2.5:7b",
+    )
+    client = AiModelClient(fake_settings)
+    payload = {
+        "executive_overview": "Local Ollama summary grounded in RFP text.",
+        "contract_type": "GOODS",
+        "envelope_mode": "TWO_ENVELOPE",
+        "key_milestones": [],
+        "scope_highlights": [],
+        "ambiguities_or_missing_info": [],
+    }
+    mock_completion = MagicMock()
+    mock_completion.choices = [MagicMock(message=MagicMock(content=json.dumps(payload)))]
+    mock_completion.usage = MagicMock(prompt_tokens=120, completion_tokens=45)
+    mock_client = MagicMock()
+    mock_client.chat.completions.create.return_value = mock_completion
+    client._client = mock_client
+
+    outcome = client.run_structured(
+        job_type="TENDER_SUMMARY",
+        tender_meta={"reference_code": "TND-OLLAMA", "title": "Local LLM Test"},
+        pages=[],
+    )
+    assert outcome.model_name == "ollama:qwen2.5:7b"
+    assert outcome.token_input == 120
+    assert outcome.token_output == 45
+    assert outcome.estimated_cost_usd == Decimal("0.000000")
+    assert outcome.output.executive_overview == "Local Ollama summary grounded in RFP text."

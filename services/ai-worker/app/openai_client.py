@@ -83,6 +83,12 @@ class AiModelClient:
                 project=settings.openai_project_id or None,
                 timeout=settings.openai_timeout_seconds,
             )
+        elif settings.ai_mode == "ollama":
+            self._client = OpenAI(
+                api_key="ollama",
+                base_url=settings.ollama_base_url,
+                timeout=settings.openai_timeout_seconds,
+            )
 
     def run_structured(
         self,
@@ -118,6 +124,14 @@ class AiModelClient:
             raise PermanentAiError("UNSUPPORTED_JOB_TYPE", f"Unknown job type {job_type}")
 
         assert self._client is not None
+        if self.settings.ai_mode == "ollama":
+            return self._run_ollama(
+                system_prompt=spec.system_prompt,
+                user_msg=user_msg,
+                prompt_version=spec.version,
+                schema_cls=schema_cls,
+            )
+
         try:
             response = self._client.responses.parse(
                 model=self.settings.openai_model,
@@ -150,6 +164,63 @@ class AiModelClient:
             raise
         except Exception as exc:
             raise PermanentAiError("OPENAI_PERMANENT_ERROR", _scrub_secret_tokens(str(exc))) from exc
+
+    def _run_ollama(
+        self,
+        *,
+        system_prompt: str,
+        user_msg: str,
+        prompt_version: str,
+        schema_cls: type[TModel],
+    ) -> AiExecutionOutcome:
+        assert self._client is not None
+        try:
+            response = self._client.chat.completions.create(
+                model=self.settings.ollama_model,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": (
+                            f"{system_prompt}\n"
+                            "Return ONLY valid JSON conforming strictly to the provided JSON Schema."
+                        ),
+                    },
+                    {"role": "user", "content": user_msg},
+                ],
+                response_format={
+                    "type": "json_schema",
+                    "json_schema": {
+                        "name": schema_cls.__name__,
+                        "schema": schema_cls.model_json_schema(),
+                        "strict": True,
+                    },
+                },
+                temperature=0.1,
+            )
+            content = response.choices[0].message.content if response.choices else None
+            if not content:
+                raise PermanentAiError(
+                    "EMPTY_STRUCTURED_OUTPUT",
+                    "Ollama did not return a JSON payload.",
+                )
+            parsed = schema_cls.model_validate_json(content)
+            usage = getattr(response, "usage", None)
+            tok_in = int(getattr(usage, "prompt_tokens", 0) or 0)
+            tok_out = int(getattr(usage, "completion_tokens", 0) or 0)
+            return AiExecutionOutcome(
+                output=parsed,
+                prompt_version=prompt_version,
+                model_name=f"ollama:{self.settings.ollama_model}",
+                token_input=tok_in,
+                token_output=tok_out,
+                estimated_cost_usd=Decimal("0.000000"),
+            )
+        except (RateLimitError, APITimeoutError, APIConnectionError, InternalServerError) as exc:
+            raise TransientAiError("OLLAMA_TRANSIENT_ERROR", _scrub_secret_tokens(str(exc))) from exc
+        except (TransientAiError, PermanentAiError):
+            raise
+        except Exception as exc:
+            raise PermanentAiError("OLLAMA_PERMANENT_ERROR", _scrub_secret_tokens(str(exc))) from exc
 
     def _run_mock(
         self,

@@ -35,6 +35,10 @@ class Settings(BaseSettings):
     openai_model: str = Field(default="gpt-4o-2024-08-06", alias="OPENAI_MODEL")
     openai_timeout_seconds: float = Field(default=120.0, alias="OPENAI_TIMEOUT_SECONDS")
     openai_zdr_verified: bool = Field(default=False, alias="OPENAI_ZDR_VERIFIED")
+    ollama_base_url: str = Field(
+        default="http://host.docker.internal:11434/v1", alias="OLLAMA_BASE_URL"
+    )
+    ollama_model: str = Field(default="qwen2.5:7b", alias="OLLAMA_MODEL")
 
     worker_poll_interval_seconds: float = Field(default=1.0, alias="WORKER_POLL_INTERVAL_SECONDS")
     worker_lease_seconds: int = Field(default=300, alias="WORKER_LEASE_SECONDS")
@@ -43,8 +47,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_runtime_security(self) -> Settings:
-        if self.ai_mode not in {"mock", "openai"}:
-            raise ValueError("AI_MODE must be 'mock' or 'openai'.")
+        if self.ai_mode not in {"mock", "openai", "ollama"}:
+            raise ValueError("AI_MODE must be 'mock', 'openai', or 'ollama'.")
         if self.env not in {"development", "test", "staging", "production"}:
             raise ValueError("ENV must be development, test, staging, or production.")
         if self.ai_mode == "openai" and not self.openai_api_key:
