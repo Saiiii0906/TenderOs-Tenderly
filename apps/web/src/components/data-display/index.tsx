@@ -393,58 +393,79 @@ export function AiEvidencePanel({
         <StatusBadge label="Human Review Required" tone="ai" />
       </div>
       <div className="stack-sm">
-        {evidences.map((ev) => (
-          <div
-            key={ev.id}
-            style={{
-              padding: '10px 12px',
-              borderRadius: 'var(--radius-md)',
-              background: 'var(--color-surface-subtle)',
-              border: '1px solid var(--color-border)',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 8,
-              }}
-            >
-              <span className="mono" style={{ fontSize: '0.75rem', fontWeight: 600 }}>
-                {ev.fileName} • v{ev.documentVersion} • Page {ev.pageNumber} ({ev.sectionHeading})
-              </span>
-              <StatusBadge
-                label={ev.evidenceStatus}
-                tone={
-                  ev.evidenceStatus === 'FOUND'
-                    ? 'success'
-                    : ev.evidenceStatus === 'MISSING_EVIDENCE' || ev.evidenceStatus === 'CONFLICT'
-                      ? 'warning'
-                      : 'info'
-                }
-              />
-            </div>
-            <p
-              style={{ fontSize: '0.8125rem', color: 'var(--color-text-secondary)', marginTop: 6 }}
-            >
-              “{ev.excerptText}”
-            </p>
-            {onInspectEvidence ? (
-              <div style={{ marginTop: 8 }}>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  icon={<ExternalLink size={13} aria-hidden="true" />}
-                  onClick={() => onInspectEvidence(ev)}
+        {evidences
+          .filter(
+            (ev, idx, arr) =>
+              arr.findIndex(
+                (other) =>
+                  other.fileName === ev.fileName &&
+                  other.pageNumber === ev.pageNumber &&
+                  other.excerptText === ev.excerptText,
+              ) === idx,
+          )
+          .map((ev) => {
+            const showSection =
+              Boolean(ev.sectionHeading) &&
+              ev.sectionHeading.trim().toLowerCase() !== `page ${ev.pageNumber}`;
+            return (
+              <div
+                key={ev.id}
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'var(--color-surface-subtle)',
+                  border: '1px solid var(--color-border)',
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 8,
+                  }}
                 >
-                  Open Source Citation
-                </Button>
+                  <span className="mono" style={{ fontSize: '0.75rem', fontWeight: 600 }}>
+                    {ev.fileName} • v{ev.documentVersion} • Page {ev.pageNumber}
+                    {showSection ? ` (${ev.sectionHeading})` : ''}
+                  </span>
+                  <StatusBadge
+                    label={ev.evidenceStatus}
+                    tone={
+                      ev.evidenceStatus === 'FOUND'
+                        ? 'success'
+                        : ev.evidenceStatus === 'MISSING_EVIDENCE' ||
+                            ev.evidenceStatus === 'CONFLICT'
+                          ? 'warning'
+                          : 'info'
+                    }
+                  />
+                </div>
+                <p
+                  style={{
+                    fontSize: '0.8125rem',
+                    color: 'var(--color-text-secondary)',
+                    marginTop: 6,
+                  }}
+                >
+                  “{ev.excerptText}”
+                </p>
+                {onInspectEvidence ? (
+                  <div style={{ marginTop: 8 }}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      icon={<ExternalLink size={13} aria-hidden="true" />}
+                      onClick={() => onInspectEvidence(ev)}
+                    >
+                      Open Source Citation
+                    </Button>
+                  </div>
+                ) : null}
               </div>
-            ) : null}
-          </div>
-        ))}
+            );
+          })}
       </div>
       {footer}
     </div>
