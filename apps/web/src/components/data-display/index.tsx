@@ -491,15 +491,25 @@ export function WorkflowStepper({
                   gap: 8,
                   padding: '8px 12px',
                   borderRadius: 'var(--radius-md)',
-                  border: `1px solid ${isActive ? 'var(--color-accent)' : 'var(--color-border)'}`,
+                  border: `1px solid ${
+                    isActive
+                      ? 'var(--color-accent)'
+                      : isDone
+                        ? 'var(--color-success-border)'
+                        : 'var(--color-border)'
+                  }`,
                   background: isActive
                     ? 'var(--color-primary-subtle)'
                     : isDone
-                      ? '#ECFDF5'
+                      ? 'var(--color-success-bg)'
                       : 'var(--color-surface)',
-                  color: isActive ? 'var(--color-primary)' : 'var(--color-text-primary)',
+                  color: isActive
+                    ? 'var(--color-primary)'
+                    : isDone
+                      ? 'var(--color-success)'
+                      : 'var(--color-text-primary)',
                   fontSize: '0.8125rem',
-                  fontWeight: isActive ? 600 : 500,
+                  fontWeight: isActive || isDone ? 600 : 500,
                   cursor: onSelectStep ? 'pointer' : 'default',
                 }}
               >

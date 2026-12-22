@@ -109,16 +109,16 @@ export function AiProcessingIndicator({
   > = {
     QUEUED: {
       label: 'Queued for AI Worker',
-      tone: '#475569',
-      bg: '#F1F5F9',
-      border: '#CBD5E1',
+      tone: 'var(--color-text-secondary)',
+      bg: 'var(--color-surface-subtle)',
+      border: 'var(--color-border-strong)',
       icon: <Clock size={16} aria-hidden="true" />,
     },
     PROCESSING: {
       label: 'Analyzing Document Pack',
-      tone: '#0F766E',
-      bg: '#F0FDFA',
-      border: '#99F6E4',
+      tone: 'var(--color-primary)',
+      bg: 'var(--color-primary-subtle)',
+      border: 'var(--color-success-border)',
       icon: (
         <motion.span
           style={{ display: 'inline-flex' }}
@@ -133,23 +133,23 @@ export function AiProcessingIndicator({
     },
     NEEDS_REVIEW: {
       label: 'Needs Human Review',
-      tone: '#B45309',
-      bg: '#FFFBEB',
-      border: '#FDE68A',
+      tone: 'var(--color-warning)',
+      bg: 'var(--color-warning-bg)',
+      border: 'var(--color-warning-border)',
       icon: <Sparkles size={16} aria-hidden="true" />,
     },
     COMPLETED: {
       label: 'Reviewed & Verified',
-      tone: '#047857',
-      bg: '#ECFDF5',
-      border: '#A7F3D0',
+      tone: 'var(--color-success)',
+      bg: 'var(--color-success-bg)',
+      border: 'var(--color-success-border)',
       icon: <CheckCircle2 size={16} aria-hidden="true" />,
     },
     FAILED: {
       label: 'AI Job Failed',
-      tone: '#DC2626',
-      bg: '#FEF2F2',
-      border: '#FECACA',
+      tone: 'var(--color-error)',
+      bg: 'var(--color-error-bg)',
+      border: 'var(--color-error-border)',
       icon: <AlertTriangle size={16} aria-hidden="true" />,
     },
   };

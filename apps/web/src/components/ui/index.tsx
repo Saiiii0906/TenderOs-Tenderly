@@ -526,15 +526,15 @@ const BADGE_STYLES: Record<BadgeTone, { bg: string; fg: string; border: string; 
       icon: <FileText size={13} aria-hidden="true" />,
     },
     locked: {
-      bg: '#F1F5F9',
-      fg: '#0F172A',
-      border: '#CBD5E1',
+      bg: 'var(--color-surface-subtle)',
+      fg: 'var(--color-text-primary)',
+      border: 'var(--color-border-strong)',
       icon: <Lock size={13} aria-hidden="true" />,
     },
     ai: {
-      bg: '#F0FDFA',
-      fg: '#0F766E',
-      border: '#99F6E4',
+      bg: 'var(--color-primary-subtle)',
+      fg: 'var(--color-primary)',
+      border: 'var(--color-success-border)',
       icon: <Sparkles size={13} aria-hidden="true" />,
     },
   };

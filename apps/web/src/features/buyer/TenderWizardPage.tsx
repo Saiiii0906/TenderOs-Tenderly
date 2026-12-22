@@ -289,8 +289,7 @@ function TenderWizardForm({ existingTender }: { existingTender?: Tender }) {
               )}
             </div>
             <p className="page-subtitle">
-              Guided 8-step authoring with Single/Two-Envelope configuration and PRD weight
-              validation.
+              Complete each step to configure and publish your tender.
             </p>
           </div>
           <div className="row-wrap">
