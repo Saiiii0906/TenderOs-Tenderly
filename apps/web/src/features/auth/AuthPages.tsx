@@ -67,7 +67,7 @@ export function LoginPage() {
           overflow: 'hidden',
         }}
       >
-        {/* Minimal Architectural Background Motion */}
+        {/* Minimal Architectural Background Motion (visible in both Light & Dark themes) */}
         <div
           aria-hidden="true"
           style={{
@@ -78,43 +78,54 @@ export function LoginPage() {
             overflow: 'hidden',
           }}
         >
+          {/* Subtle architectural dot grid */}
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              backgroundImage:
+                'radial-gradient(var(--color-border-strong) 1px, transparent 1px)',
+              backgroundSize: '28px 28px',
+              opacity: 0.45,
+            }}
+          />
           <motion.div
             style={{
               position: 'absolute',
-              top: '10%',
-              left: '14%',
-              width: 360,
-              height: 360,
+              top: '6%',
+              left: '10%',
+              width: 420,
+              height: 420,
               borderRadius: '9999px',
               background:
-                'radial-gradient(circle, rgba(20, 184, 166, 0.11) 0%, transparent 70%)',
+                'radial-gradient(circle, rgba(13, 148, 136, 0.22) 0%, rgba(13, 148, 136, 0.04) 55%, transparent 72%)',
+              filter: 'blur(20px)',
+            }}
+            animate={
+              prefersReduced
+                ? undefined
+                : { x: [0, 40, -20, 0], y: [0, -24, 18, 0], scale: [1, 1.12, 0.96, 1] }
+            }
+            transition={{ repeat: Infinity, duration: 14, ease: 'easeInOut' }}
+          />
+          <motion.div
+            style={{
+              position: 'absolute',
+              bottom: '4%',
+              right: '10%',
+              width: 460,
+              height: 460,
+              borderRadius: '9999px',
+              background:
+                'radial-gradient(circle, rgba(16, 185, 129, 0.20) 0%, rgba(16, 185, 129, 0.04) 55%, transparent 72%)',
               filter: 'blur(24px)',
             }}
             animate={
               prefersReduced
                 ? undefined
-                : { x: [0, 32, -16, 0], y: [0, -20, 14, 0], scale: [1, 1.08, 0.96, 1] }
+                : { x: [0, -36, 22, 0], y: [0, 26, -16, 0], scale: [1, 1.1, 0.95, 1] }
             }
-            transition={{ repeat: Infinity, duration: 16, ease: 'easeInOut' }}
-          />
-          <motion.div
-            style={{
-              position: 'absolute',
-              bottom: '8%',
-              right: '14%',
-              width: 400,
-              height: 400,
-              borderRadius: '9999px',
-              background:
-                'radial-gradient(circle, rgba(16, 185, 129, 0.09) 0%, transparent 70%)',
-              filter: 'blur(28px)',
-            }}
-            animate={
-              prefersReduced
-                ? undefined
-                : { x: [0, -28, 18, 0], y: [0, 22, -14, 0], scale: [1, 1.06, 0.95, 1] }
-            }
-            transition={{ repeat: Infinity, duration: 19, delay: 1, ease: 'easeInOut' }}
+            transition={{ repeat: Infinity, duration: 17, delay: 0.8, ease: 'easeInOut' }}
           />
           <svg
             viewBox="0 0 1200 600"
@@ -125,42 +136,50 @@ export function LoginPage() {
               inset: 0,
               width: '100%',
               height: '100%',
-              opacity: 0.28,
+              opacity: 0.72,
             }}
           >
             <motion.path
               d="M-60 440 C 260 320, 520 490, 820 300 C 990 190, 1120 240, 1260 120"
-              stroke="var(--color-accent)"
-              strokeOpacity="0.35"
-              strokeWidth="1.25"
-              strokeDasharray="8 8"
-              animate={prefersReduced ? undefined : { strokeDashoffset: [0, -64] }}
-              transition={{ repeat: Infinity, duration: 8, ease: 'linear' }}
+              stroke="#0D9488"
+              strokeOpacity="0.45"
+              strokeWidth="1.75"
+              strokeDasharray="10 10"
+              animate={prefersReduced ? undefined : { strokeDashoffset: [0, -80] }}
+              transition={{ repeat: Infinity, duration: 6, ease: 'linear' }}
             />
             <motion.path
-              d="M-40 180 C 240 260, 480 110, 790 220 C 980 290, 1110 210, 1260 320"
-              stroke="var(--color-primary)"
-              strokeOpacity="0.22"
-              strokeWidth="1"
-              strokeDasharray="5 9"
-              animate={prefersReduced ? undefined : { strokeDashoffset: [0, 56] }}
-              transition={{ repeat: Infinity, duration: 11, ease: 'linear' }}
+              d="M-40 170 C 240 260, 480 100, 790 215 C 980 285, 1110 205, 1260 315"
+              stroke="#10B981"
+              strokeOpacity="0.35"
+              strokeWidth="1.5"
+              strokeDasharray="6 10"
+              animate={prefersReduced ? undefined : { strokeDashoffset: [0, 64] }}
+              transition={{ repeat: Infinity, duration: 8, ease: 'linear' }}
             />
             <motion.circle
               cx="230"
               cy="205"
-              r="3"
-              fill="var(--color-accent)"
-              animate={prefersReduced ? undefined : { opacity: [0.25, 0.9, 0.25], r: [2.5, 4, 2.5] }}
-              transition={{ repeat: Infinity, duration: 4.4, ease: 'easeInOut' }}
+              r="4.5"
+              fill="#0D9488"
+              animate={prefersReduced ? undefined : { opacity: [0.4, 1, 0.4], r: [3.5, 6, 3.5] }}
+              transition={{ repeat: Infinity, duration: 3.4, ease: 'easeInOut' }}
+            />
+            <motion.circle
+              cx="610"
+              cy="392"
+              r="4"
+              fill="#10B981"
+              animate={prefersReduced ? undefined : { opacity: [0.35, 1, 0.35], r: [3, 5.5, 3] }}
+              transition={{ repeat: Infinity, duration: 4.2, delay: 0.7, ease: 'easeInOut' }}
             />
             <motion.circle
               cx="960"
               cy="235"
-              r="3"
-              fill="var(--color-accent)"
-              animate={prefersReduced ? undefined : { opacity: [0.25, 0.9, 0.25], r: [2.5, 4, 2.5] }}
-              transition={{ repeat: Infinity, duration: 5.2, delay: 1.3, ease: 'easeInOut' }}
+              r="4.5"
+              fill="#14B8A6"
+              animate={prefersReduced ? undefined : { opacity: [0.4, 1, 0.4], r: [3.5, 6, 3.5] }}
+              transition={{ repeat: Infinity, duration: 3.8, delay: 1.2, ease: 'easeInOut' }}
             />
           </svg>
         </div>
@@ -226,10 +245,10 @@ export function LoginPage() {
                       cy="22"
                       r="20"
                       fill="none"
-                      stroke="var(--color-accent)"
-                      strokeOpacity="0.4"
-                      strokeWidth="1.25"
-                      strokeDasharray="6 6"
+                      stroke="#0D9488"
+                      strokeOpacity="0.75"
+                      strokeWidth="1.75"
+                      strokeDasharray="7 5"
                     />
                   </motion.svg>
                   <div
