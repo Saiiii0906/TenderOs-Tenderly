@@ -83,7 +83,7 @@ export function AiJobPanel({
             {formatUtcTimestamp(job.createdAt)}
             {job.completedAt ? ` • Completed ${formatUtcTimestamp(job.completedAt)}` : ''}
             {job.tokenInput + job.tokenOutput > 0
-              ? ` • ${job.tokenInput + job.tokenOutput} tokens ($${job.estimatedCostUsd})`
+              ? ` • ${job.tokenInput + job.tokenOutput} tokens (₹${job.estimatedCostUsd})`
               : ''}
           </div>
         </div>

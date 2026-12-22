@@ -406,7 +406,7 @@ export function PlatformAdminConsolePage({
                 },
                 {
                   label: 'AI Spend (Aggregate)',
-                  value: `$${telemetry?.totals.estimatedCostUsd ?? '0.00'}`,
+                  value: `₹${telemetry?.totals.estimatedCostUsd ?? '0.00'}`,
                   tone: 'ai' as const,
                 },
               ].map((m) => (
@@ -470,7 +470,7 @@ export function PlatformAdminConsolePage({
                     <th scope="col">Model</th>
                     <th scope="col">Status</th>
                     <th scope="col">Tokens In / Out</th>
-                    <th scope="col">Cost (USD)</th>
+                    <th scope="col">Cost (INR)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -495,7 +495,7 @@ export function PlatformAdminConsolePage({
                       <td className="mono">
                         {j.tokenInput.toLocaleString()} / {j.tokenOutput.toLocaleString()}
                       </td>
-                      <td className="mono">${j.estimatedCostUsd}</td>
+                      <td className="mono">₹{j.estimatedCostUsd}</td>
                     </tr>
                   ))}
                 </tbody>

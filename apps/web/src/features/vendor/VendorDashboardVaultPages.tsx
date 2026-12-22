@@ -327,7 +327,7 @@ export function VendorVaultAndProfilePage({
               onChange={(e) => setSummary(e.target.value)}
             />
             <TextInput
-              label="Annual Turnover (USD)"
+              label="Annual Turnover (INR)"
               defaultValue={profile?.annualTurnover ?? ''}
               onChange={(e) => setTurnover(e.target.value)}
             />

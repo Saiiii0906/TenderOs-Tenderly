@@ -138,7 +138,7 @@ export function AwardDetailPage() {
       return apiClient.recommendAward(id, {
         winningProposalId: chosen!.proposalId,
         awardAmount: chosen!.financialTotal ?? '0.00',
-        currency: tender?.currency ?? 'USD',
+        currency: tender?.currency ?? 'INR',
         rationale,
         overrideJustification: overrideJustification || undefined,
       });

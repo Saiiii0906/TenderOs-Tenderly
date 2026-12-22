@@ -56,7 +56,7 @@ export function parseDecimalToCents(raw: string | undefined): bigint | null {
   return sign * (whole * 100n + BigInt(frac));
 }
 
-export function formatCurrencyDecimal(raw: string | undefined, currency = 'USD'): string {
+export function formatCurrencyDecimal(raw: string | undefined, currency = 'INR'): string {
   if (!raw) return '—';
   const cents = parseDecimalToCents(raw);
   if (cents === null) return raw;
@@ -64,8 +64,14 @@ export function formatCurrencyDecimal(raw: string | undefined, currency = 'USD')
   const abs = isNegative ? -cents : cents;
   const whole = abs / 100n;
   const frac = String(abs % 100n).padStart(2, '0');
-  const wholeFormatted = whole.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  const prefix = currency === 'USD' ? '$' : `${currency} `;
+  const wholeStr = whole.toString();
+  const wholeFormatted =
+    currency === 'INR'
+      ? wholeStr.length <= 3
+        ? wholeStr
+        : `${wholeStr.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',')},${wholeStr.slice(-3)}`
+      : wholeStr.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const prefix = currency === 'INR' ? '₹' : currency === 'USD' ? '$' : `${currency} `;
   return `${isNegative ? '-' : ''}${prefix}${wholeFormatted}.${frac}`;
 }
 

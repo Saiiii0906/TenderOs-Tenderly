@@ -28,6 +28,7 @@ import { mockApiClient } from '../../src/services/mock/mockApiClient';
 
 describe('formatters utilities', () => {
   it('formats decimal strings as currency without floating-point drift', () => {
+    expect(formatCurrencyDecimal('1850000.00', 'INR')).toBe('₹18,50,000.00');
     expect(formatCurrencyDecimal('1850000.00', 'USD')).toBe('$1,850,000.00');
     expect(formatCurrencyDecimal('425.5', 'USD')).toBe('$425.50');
     expect(formatCurrencyDecimal(undefined, 'USD')).toBe('—');

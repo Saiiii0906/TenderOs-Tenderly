@@ -79,7 +79,7 @@ function TenderWizardForm({ existingTender }: { existingTender?: Tender }) {
   const [estimatedValue, setEstimatedValue] = useState(
     existingTender?.estimatedValue ?? '1500000.00',
   );
-  const [currency, setCurrency] = useState(existingTender?.currency ?? 'USD');
+  const [currency, setCurrency] = useState(existingTender?.currency ?? 'INR');
   const [scopeSummary, setScopeSummary] = useState(initialVersion?.scopeSummary ?? '');
   const [envelopeMode, setEnvelopeMode] = useState<EnvelopeMode>(
     existingTender?.envelopeMode ?? 'TWO_ENVELOPE',
@@ -363,9 +363,9 @@ function TenderWizardForm({ existingTender }: { existingTender?: Tender }) {
                       setDirty(true);
                     }}
                     options={[
-                      { value: 'USD', label: 'USD' },
-                      { value: 'INR', label: 'INR' },
-                      { value: 'EUR', label: 'EUR' },
+                      { value: 'INR', label: 'INR (₹)' },
+                      { value: 'USD', label: 'USD ($)' },
+                      { value: 'EUR', label: 'EUR (€)' },
                     ]}
                   />
                 </div>
