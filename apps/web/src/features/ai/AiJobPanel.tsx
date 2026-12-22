@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
 import { apiClient } from '../../services/apiClient';
 import { useAuth } from '../../app/AuthContext';
-import { formatUtcTimestamp } from '../../utilities/formatters';
 import { AiProcessingIndicator } from '../../components/motion/MotionPrimitives';
 import { Button, StatusBadge, TextInput } from '../../components/ui';
 import { AiEvidencePanel } from '../../components/data-display';
@@ -68,25 +67,9 @@ export function AiJobPanel({
   if (isLoading || !job) return null;
 
   return (
-    <div className="card card-padded stack-md" style={{ borderColor: '#99F6E4' }}>
+    <div className="card card-padded stack-md" style={{ borderColor: 'var(--color-border)' }}>
       <div className="row-wrap" style={{ justifyContent: 'space-between' }}>
-        <div>
-          <div className="row-wrap">
-            <h3 style={{ fontSize: '1rem', fontWeight: 600 }}>{job.jobType.replace(/_/g, ' ')}</h3>
-            <StatusBadge label={`Model: ${job.modelName}`} tone="ai" />
-          </div>
-          <div
-            className="mono"
-            style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)', marginTop: 2 }}
-          >
-            v{job.tenderVersionNumber} • Prompt {job.promptVersion} • Created{' '}
-            {formatUtcTimestamp(job.createdAt)}
-            {job.completedAt ? ` • Completed ${formatUtcTimestamp(job.completedAt)}` : ''}
-            {job.tokenInput + job.tokenOutput > 0
-              ? ` • ${job.tokenInput + job.tokenOutput} tokens (₹${job.estimatedCostUsd})`
-              : ''}
-          </div>
-        </div>
+        <h3 style={{ fontSize: '1rem', fontWeight: 600 }}>{job.jobType.replace(/_/g, ' ')}</h3>
         {job.result ? (
           <StatusBadge
             label={`Review: ${job.result.reviewStatus}`}

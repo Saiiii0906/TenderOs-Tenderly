@@ -387,7 +387,7 @@ export function AiEvidencePanel({
   footer?: ReactNode;
 }) {
   return (
-    <div className="card card-padded stack-md" style={{ borderColor: '#99F6E4' }}>
+    <div className="card card-padded stack-md" style={{ borderColor: 'var(--color-border)' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 }}>
         <h3 style={{ fontSize: '1rem', fontWeight: 600 }}>{title}</h3>
         <StatusBadge label="Human Review Required" tone="ai" />
@@ -399,7 +399,7 @@ export function AiEvidencePanel({
             style={{
               padding: '10px 12px',
               borderRadius: 'var(--radius-md)',
-              background: '#F8FAFC',
+              background: 'var(--color-surface-subtle)',
               border: '1px solid var(--color-border)',
             }}
           >
