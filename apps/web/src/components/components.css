@@ -40,6 +40,7 @@
   color: var(--color-on-primary);
   box-shadow: var(--shadow-sm);
 }
+
 .t-btn--primary:hover:not(:disabled) {
   background-color: var(--color-primary-hover);
   box-shadow:
@@ -53,6 +54,7 @@
   border-color: var(--color-border-strong);
   box-shadow: var(--shadow-sm);
 }
+
 .t-btn--secondary:hover:not(:disabled) {
   background-color: var(--color-surface-subtle);
   border-color: var(--color-border-strong);
@@ -64,6 +66,7 @@
   color: #ffffff;
   border-color: rgba(255, 255, 255, 0.24);
 }
+
 .t-btn--hero-glass:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.14);
   border-color: rgba(94, 234, 212, 0.55);
@@ -74,6 +77,7 @@
   color: #e2e8f0;
   border-color: transparent;
 }
+
 .t-btn--hero-ghost:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.1);
   color: #ffffff;
@@ -82,6 +86,7 @@
 .t-btn__arrow {
   transition: transform 0.2s var(--ease-standard);
 }
+
 .t-btn:hover .t-btn__arrow {
   transform: translateX(4px);
 }
@@ -98,6 +103,7 @@
   cursor: pointer;
   transition: color var(--duration-fast) var(--ease-standard);
 }
+
 .t-nav-link::after {
   content: '';
   position: absolute;
@@ -111,10 +117,12 @@
   transform-origin: left;
   transition: transform 0.22s var(--ease-standard);
 }
+
 .t-nav-link:hover,
 .t-nav-link--active {
   color: var(--color-primary);
 }
+
 .t-nav-link:hover::after,
 .t-nav-link--active::after {
   transform: scaleX(1);
@@ -166,6 +174,7 @@
   background-color: var(--color-error);
   color: #ffffff;
 }
+
 .t-btn--destructive:hover:not(:disabled) {
   background-color: var(--color-error-hover);
 }
@@ -174,6 +183,7 @@
   background-color: transparent;
   color: var(--color-text-secondary);
 }
+
 .t-btn--ghost:hover:not(:disabled) {
   background-color: var(--color-surface-subtle);
   color: var(--color-text-primary);
@@ -198,9 +208,11 @@
   cursor: pointer;
   transition: background-color var(--duration-fast) var(--ease-standard);
 }
+
 .t-icon-btn:hover:not(:disabled) {
   background: var(--color-surface-subtle);
 }
+
 .t-icon-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -251,8 +263,8 @@
 }
 
 .t-select {
-  appearance: none;
   -webkit-appearance: none;
+  appearance: none;
   padding: 8px 36px 8px 12px;
   background-image: var(--select-chevron);
   background-repeat: no-repeat;
