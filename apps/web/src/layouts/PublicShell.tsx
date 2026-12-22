@@ -71,9 +71,7 @@ export function PublicShell() {
               <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
                 <NavLink
                   to="/tenders"
-                  className={({ isActive }) =>
-                    `t-nav-link ${isActive ? 't-nav-link--active' : ''}`
-                  }
+                  className={({ isActive }) => `t-nav-link ${isActive ? 't-nav-link--active' : ''}`}
                 >
                   Browse Tenders
                 </NavLink>
@@ -218,7 +216,10 @@ export function PublicShell() {
               fontSize: '0.875rem',
             }}
           >
-            <Link to="/tenders" style={{ color: '#CBD5E1', textDecoration: 'none', fontWeight: 500 }}>
+            <Link
+              to="/tenders"
+              style={{ color: '#CBD5E1', textDecoration: 'none', fontWeight: 500 }}
+            >
               Browse Tenders
             </Link>
             <Link to="/login" style={{ color: '#CBD5E1', textDecoration: 'none', fontWeight: 500 }}>

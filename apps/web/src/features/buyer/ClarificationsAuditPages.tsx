@@ -198,9 +198,7 @@ export function AuditTrailPage() {
         <div className="page-header" style={{ marginBottom: 0 }}>
           <div>
             <h1 className="page-title">Audit Trail</h1>
-            <p className="page-subtitle">
-              Record of tender, proposal, and award activity.
-            </p>
+            <p className="page-subtitle">Record of tender, proposal, and award activity.</p>
           </div>
           <Button
             variant="secondary"

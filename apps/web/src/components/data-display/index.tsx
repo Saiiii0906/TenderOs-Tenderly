@@ -10,11 +10,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import type { AiEvidence, StoredFile } from '../../types/domain';
-import {
-  formatCountdown,
-  formatFileSize,
-  formatUtcTimestamp,
-} from '../../utilities/formatters';
+import { formatCountdown, formatFileSize, formatUtcTimestamp } from '../../utilities/formatters';
 import { Button, StatusBadge, type BadgeTone } from '../ui';
 import { EmptyState, Skeleton } from '../feedback';
 
@@ -358,9 +354,7 @@ export function Timeline({ entries }: { entries: TimelineEntry[] }) {
             <span style={{ fontWeight: 600, fontSize: '0.875rem' }}>{item.title}</span>
             {item.badge ? <StatusBadge label={item.badge} tone="info" /> : null}
           </div>
-          <div
-            style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}
-          >
+          <div style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>
             {item.actor ? `${item.actor} • ` : ''}
             {formatUtcTimestamp(item.timestampUtc)}
           </div>
@@ -400,8 +394,7 @@ export function AiEvidencePanel({
       <div className="stack-sm">
         {uniqueEvidences.map((ev) => {
           const showSection =
-            ev.sectionHeading &&
-            ev.sectionHeading.toLowerCase() !== `page ${ev.pageNumber}`;
+            ev.sectionHeading && ev.sectionHeading.toLowerCase() !== `page ${ev.pageNumber}`;
           return (
             <div
               key={ev.id}
@@ -425,34 +418,38 @@ export function AiEvidencePanel({
                   {ev.fileName} • v{ev.documentVersion} • Page {ev.pageNumber}
                   {showSection ? ` (${ev.sectionHeading})` : ''}
                 </span>
-              <StatusBadge
-                label={ev.evidenceStatus}
-                tone={
-                  ev.evidenceStatus === 'FOUND'
-                    ? 'success'
-                    : ev.evidenceStatus === 'MISSING_EVIDENCE' || ev.evidenceStatus === 'CONFLICT'
-                      ? 'warning'
-                      : 'info'
-                }
-              />
-            </div>
-            <p
-              style={{ fontSize: '0.8125rem', color: 'var(--color-text-secondary)', marginTop: 6 }}
-            >
-              “{ev.excerptText}”
-            </p>
-            {onInspectEvidence ? (
-              <div style={{ marginTop: 8 }}>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  icon={<ExternalLink size={13} aria-hidden="true" />}
-                  onClick={() => onInspectEvidence(ev)}
-                >
-                  Open Source Citation
-                </Button>
+                <StatusBadge
+                  label={ev.evidenceStatus}
+                  tone={
+                    ev.evidenceStatus === 'FOUND'
+                      ? 'success'
+                      : ev.evidenceStatus === 'MISSING_EVIDENCE' || ev.evidenceStatus === 'CONFLICT'
+                        ? 'warning'
+                        : 'info'
+                  }
+                />
               </div>
-            ) : null}
+              <p
+                style={{
+                  fontSize: '0.8125rem',
+                  color: 'var(--color-text-secondary)',
+                  marginTop: 6,
+                }}
+              >
+                “{ev.excerptText}”
+              </p>
+              {onInspectEvidence ? (
+                <div style={{ marginTop: 8 }}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon={<ExternalLink size={13} aria-hidden="true" />}
+                    onClick={() => onInspectEvidence(ev)}
+                  >
+                    Open Source Citation
+                  </Button>
+                </div>
+              ) : null}
             </div>
           );
         })}

@@ -266,10 +266,7 @@ function TenderWizardForm({ existingTender }: { existingTender?: Tender }) {
       });
       setActiveAiJobId(job.id);
     } catch (err) {
-      notify(
-        err instanceof Error ? err.message : 'AI Extraction unavailable.',
-        'info',
-      );
+      notify(err instanceof Error ? err.message : 'AI Extraction unavailable.', 'info');
     }
   };
 

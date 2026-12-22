@@ -42,7 +42,9 @@
 }
 .t-btn--primary:hover:not(:disabled) {
   background-color: var(--color-primary-hover);
-  box-shadow: 0 2px 6px rgba(15, 118, 110, 0.2), 0 4px 12px rgba(15, 118, 110, 0.14);
+  box-shadow:
+    0 2px 6px rgba(15, 118, 110, 0.2),
+    0 4px 12px rgba(15, 118, 110, 0.14);
 }
 
 .t-btn--secondary {

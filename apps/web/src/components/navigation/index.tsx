@@ -276,9 +276,7 @@ export function Sidebar({
             {isBlindAdmin ? 'Admin Privacy Mode' : 'Sealed Document Vault'}
           </div>
           <div style={{ color: 'var(--color-sidebar-text-muted)', marginTop: 2 }}>
-            {isBlindAdmin
-              ? 'Private bids and drafts are hidden'
-              : 'Encrypted storage active'}
+            {isBlindAdmin ? 'Private bids and drafts are hidden' : 'Encrypted storage active'}
           </div>
         </div>
       ) : null}

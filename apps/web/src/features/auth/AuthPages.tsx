@@ -83,8 +83,7 @@ export function LoginPage() {
             style={{
               position: 'absolute',
               inset: 0,
-              backgroundImage:
-                'radial-gradient(var(--color-border-strong) 1px, transparent 1px)',
+              backgroundImage: 'radial-gradient(var(--color-border-strong) 1px, transparent 1px)',
               backgroundSize: '28px 28px',
               opacity: 0.45,
             }}

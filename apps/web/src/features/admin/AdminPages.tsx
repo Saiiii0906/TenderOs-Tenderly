@@ -366,9 +366,7 @@ export function PlatformAdminConsolePage({
         <div className="page-header" style={{ marginBottom: 0 }}>
           <div>
             <h1 className="page-title">Platform Administration</h1>
-            <p className="page-subtitle">
-              Manage organizations, system health, and usage metrics.
-            </p>
+            <p className="page-subtitle">Manage organizations, system health, and usage metrics.</p>
           </div>
           <span
             className="t-badge"

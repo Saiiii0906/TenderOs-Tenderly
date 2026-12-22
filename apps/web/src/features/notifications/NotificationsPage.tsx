@@ -60,35 +60,35 @@ export function NotificationsPage() {
                         : '3px solid var(--color-accent)',
                     }}
                   >
-                <div className="stack-sm">
-                  <div className="row-wrap">
-                    <span style={{ fontWeight: 600 }}>{n.title}</span>
-                    <StatusBadge
-                      label={n.readAt ? 'Read' : 'Unread'}
-                      tone={n.readAt ? 'draft' : 'info'}
-                    />
-                  </div>
-                  <p style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>
-                    {n.body}
-                  </p>
-                  <span
-                    className="mono"
-                    style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}
-                  >
-                    {formatUtcTimestamp(n.createdAt)}
-                  </span>
-                </div>
-                <div className="row-wrap">
-                  {n.linkPath ? (
-                    <Link to={n.linkPath} className="t-btn t-btn--secondary t-btn--sm">
-                      Open Workspace
-                    </Link>
-                  ) : null}
-                  {!n.readAt ? (
-                    <Button size="sm" onClick={() => markRead.mutate(n.id)}>
-                      Mark Read
-                    </Button>
-                  ) : null}
+                    <div className="stack-sm">
+                      <div className="row-wrap">
+                        <span style={{ fontWeight: 600 }}>{n.title}</span>
+                        <StatusBadge
+                          label={n.readAt ? 'Read' : 'Unread'}
+                          tone={n.readAt ? 'draft' : 'info'}
+                        />
+                      </div>
+                      <p style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>
+                        {n.body}
+                      </p>
+                      <span
+                        className="mono"
+                        style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}
+                      >
+                        {formatUtcTimestamp(n.createdAt)}
+                      </span>
+                    </div>
+                    <div className="row-wrap">
+                      {n.linkPath ? (
+                        <Link to={n.linkPath} className="t-btn t-btn--secondary t-btn--sm">
+                          Open Workspace
+                        </Link>
+                      ) : null}
+                      {!n.readAt ? (
+                        <Button size="sm" onClick={() => markRead.mutate(n.id)}>
+                          Mark Read
+                        </Button>
+                      ) : null}
                     </div>
                   </div>
                 </HoverCard>

@@ -260,9 +260,7 @@ export function VendorVaultAndProfilePage({
                 ? 'Vendor Organization Profile'
                 : 'Compliance Document Vault'}
             </h1>
-            <p className="page-subtitle">
-              Upload and manage your company compliance certificates.
-            </p>
+            <p className="page-subtitle">Upload and manage your company compliance certificates.</p>
           </div>
           <StatusBadge
             label={`Profile ${completeness}% Complete`}

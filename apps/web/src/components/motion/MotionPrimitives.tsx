@@ -334,9 +334,7 @@ export function HeroBackdropMotion() {
               }
         }
         transition={
-          prefersReduced
-            ? undefined
-            : { repeat: Infinity, duration: 16, ease: 'easeInOut' }
+          prefersReduced ? undefined : { repeat: Infinity, duration: 16, ease: 'easeInOut' }
         }
       />
       <motion.div
@@ -388,9 +386,7 @@ export function HeroBackdropMotion() {
           strokeDasharray="10 8"
           animate={prefersReduced ? undefined : { strokeDashoffset: [0, -72] }}
           transition={
-            prefersReduced
-              ? undefined
-              : { repeat: Infinity, duration: 6, ease: 'linear' }
+            prefersReduced ? undefined : { repeat: Infinity, duration: 6, ease: 'linear' }
           }
         />
         <motion.path
@@ -401,9 +397,7 @@ export function HeroBackdropMotion() {
           strokeDasharray="6 10"
           animate={prefersReduced ? undefined : { strokeDashoffset: [0, 64] }}
           transition={
-            prefersReduced
-              ? undefined
-              : { repeat: Infinity, duration: 8, ease: 'linear' }
+            prefersReduced ? undefined : { repeat: Infinity, duration: 8, ease: 'linear' }
           }
         />
         <motion.circle
@@ -467,7 +461,8 @@ export function HeroWorkflowGraphic() {
       step: '03',
       title: 'Evaluation',
       summary: 'COI Gate & Evidence Review',
-      detail: 'Evaluators clear COI before scoring Cover 1; financial quotes unlock only after qualification.',
+      detail:
+        'Evaluators clear COI before scoring Cover 1; financial quotes unlock only after qualification.',
       badge: 'Under Review',
       badgeBg: '#F0F9FF',
       badgeFg: '#0369A1',
@@ -517,7 +512,9 @@ export function HeroWorkflowGraphic() {
           gap: 12,
         }}
       >
-        <span style={{ fontWeight: 700, fontSize: '0.9375rem', color: 'var(--color-text-primary)' }}>
+        <span
+          style={{ fontWeight: 700, fontSize: '0.9375rem', color: 'var(--color-text-primary)' }}
+        >
           End-to-End Sealed Procurement Pipeline
         </span>
         <span
@@ -681,7 +678,13 @@ export function HeroWorkflowGraphic() {
                 >
                   STAGE {current.step}
                 </span>
-                <span style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--color-text-primary)' }}>
+                <span
+                  style={{
+                    fontWeight: 700,
+                    fontSize: '0.95rem',
+                    color: 'var(--color-text-primary)',
+                  }}
+                >
                   {current.title}
                 </span>
               </div>
@@ -698,10 +701,18 @@ export function HeroWorkflowGraphic() {
                 {current.badge}
               </span>
             </div>
-            <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--color-text-primary)' }}>
+            <div
+              style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--color-text-primary)' }}
+            >
               {current.summary}
             </div>
-            <div style={{ fontSize: '0.8125rem', color: 'var(--color-text-secondary)', lineHeight: 1.45 }}>
+            <div
+              style={{
+                fontSize: '0.8125rem',
+                color: 'var(--color-text-secondary)',
+                lineHeight: 1.45,
+              }}
+            >
               {current.detail}
             </div>
           </motion.div>
