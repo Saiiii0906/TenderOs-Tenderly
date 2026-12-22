@@ -177,7 +177,6 @@ export function PublicShell() {
           background: 'var(--color-nav-bg)',
           color: '#CBD5E1',
           padding: '24px 20px',
-          marginTop: 48,
           borderTop: '1px solid #1E293B',
         }}
       >

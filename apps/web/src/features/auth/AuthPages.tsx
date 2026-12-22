@@ -49,21 +49,21 @@ export function LoginPage() {
   };
 
   const statusLabel = loading
-    ? 'Authenticating'
+    ? 'Signing In'
     : email.includes('@') && password.length >= 4
-      ? 'Credentials Ready'
-      : 'Secure Session';
+      ? 'Ready'
+      : 'Secure';
 
   return (
     <PageTransition>
       <div
         style={{
           position: 'relative',
-          minHeight: 'calc(100vh - 180px)',
+          minHeight: 'calc(100vh - 140px)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          padding: 'clamp(32px, 5vw, 56px) 20px',
+          padding: 'clamp(36px, 5vw, 64px) 20px',
           overflow: 'hidden',
         }}
       >
@@ -193,7 +193,7 @@ export function LoginPage() {
             position: 'relative',
             zIndex: 1,
             width: '100%',
-            maxWidth: 460,
+            maxWidth: 480,
             overflow: 'hidden',
             boxShadow: 'var(--shadow-lg)',
           }}
@@ -218,7 +218,6 @@ export function LoginPage() {
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 gap: 12,
-                flexWrap: 'wrap',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -284,11 +283,13 @@ export function LoginPage() {
                   gap: 6,
                   fontSize: '0.7rem',
                   fontWeight: 600,
-                  padding: '4px 9px',
+                  padding: '3px 9px',
                   borderRadius: 'var(--radius-full)',
                   background: 'var(--color-surface-subtle)',
                   border: '1px solid var(--color-border)',
                   color: 'var(--color-text-secondary)',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
                 }}
               >
                 <motion.span
@@ -403,10 +404,12 @@ export function LoginPage() {
                     </Link>
                   </div>
                   <Button type="submit" loading={loading}>
-                    <span>Sign In</span>
-                    {!loading ? (
-                      <ArrowRight size={15} className="t-btn__arrow" aria-hidden="true" />
-                    ) : null}
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                      <span>Sign In</span>
+                      {!loading ? (
+                        <ArrowRight size={15} className="t-btn__arrow" aria-hidden="true" />
+                      ) : null}
+                    </span>
                   </Button>
                 </motion.form>
               ) : (
