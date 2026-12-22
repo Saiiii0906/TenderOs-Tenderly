@@ -165,9 +165,9 @@ describe('Phase 4 Integration Workflows', () => {
     await signInAsPersona(/Platform Admin \(Jordan Hayes\)/i);
 
     await waitFor(() => {
-      expect(screen.getByText(/Platform Administrator Governance Console/i)).toBeInTheDocument();
+      expect(screen.getByText(/Platform Administration/i)).toBeInTheDocument();
     });
-    expect(screen.getByText(/Platform Admin Blindness Active/i)).toBeInTheDocument();
+    expect(screen.getByText(/Admin Privacy Protection/i)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^Tenders$/i })).not.toBeInTheDocument();
     expect(screen.queryByText('Bid Amount')).not.toBeInTheDocument();
   });

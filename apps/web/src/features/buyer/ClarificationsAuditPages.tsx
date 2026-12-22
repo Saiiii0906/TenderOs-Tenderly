@@ -197,10 +197,9 @@ export function AuditTrailPage() {
       <div className="stack-md">
         <div className="page-header" style={{ marginBottom: 0 }}>
           <div>
-            <h1 className="page-title">Immutable Procurement Audit Trail</h1>
+            <h1 className="page-title">Audit Trail</h1>
             <p className="page-subtitle">
-              Chronological append-only governance record. Private bid amounts and document contents
-              are strictly excluded.
+              Record of tender, proposal, and award activity.
             </p>
           </div>
           <Button
@@ -212,18 +211,18 @@ export function AuditTrailPage() {
           </Button>
         </div>
 
-        <div style={{ maxWidth: 260 }}>
+        <div style={{ maxWidth: 320 }}>
           <Select
             label="Filter by Action"
             value={actionFilter}
             onChange={(e) => setActionFilter(e.target.value)}
             options={[
               { value: 'ALL', label: 'All Actions' },
-              { value: 'TENDER_PUBLISHED', label: 'TENDER_PUBLISHED' },
-              { value: 'TENDER_AMENDED', label: 'TENDER_AMENDED' },
-              { value: 'BID_OPENING_TRIGGERED', label: 'BID_OPENING_TRIGGERED' },
-              { value: 'COI_DECLARED', label: 'COI_DECLARED' },
-              { value: 'AWARD_PUBLISHED', label: 'AWARD_PUBLISHED' },
+              { value: 'TENDER_PUBLISHED', label: 'Tender Published' },
+              { value: 'TENDER_AMENDED', label: 'Tender Amended' },
+              { value: 'BID_OPENING_TRIGGERED', label: 'Bid Opening Triggered' },
+              { value: 'COI_DECLARED', label: 'COI Declared' },
+              { value: 'AWARD_PUBLISHED', label: 'Award Published' },
             ]}
           />
         </div>
@@ -232,7 +231,14 @@ export function AuditTrailPage() {
           {!isLoading && events.length === 0 ? (
             <EmptyState
               title="No matching audit events"
-              description="Try clearing the action filter."
+              description="No activity matches the selected filter."
+              action={
+                actionFilter !== 'ALL' ? (
+                  <Button variant="secondary" size="sm" onClick={() => setActionFilter('ALL')}>
+                    Show All Actions
+                  </Button>
+                ) : undefined
+              }
             />
           ) : (
             <Timeline

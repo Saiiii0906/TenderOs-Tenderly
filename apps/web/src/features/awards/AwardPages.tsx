@@ -44,8 +44,7 @@ export function BuyerAwardsOverviewPage() {
         <div>
           <h1 className="page-title">Award Decisions & Approvals</h1>
           <p className="page-subtitle">
-            Recommend, approve (SINGLE_OFFICER or DUAL_APPROVAL), publish, or revoke awards with
-            full audit attribution.
+            Review recommendations, approve awards, and publish results.
           </p>
         </div>
 

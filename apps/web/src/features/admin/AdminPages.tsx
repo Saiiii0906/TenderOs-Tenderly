@@ -365,23 +365,27 @@ export function PlatformAdminConsolePage({
       <div className="stack-lg">
         <div className="page-header" style={{ marginBottom: 0 }}>
           <div>
-            <h1 className="page-title">Platform Administrator Governance Console</h1>
+            <h1 className="page-title">Platform Administration</h1>
             <p className="page-subtitle">
-              Organization verification, system health, and aggregate AI cost telemetry.
+              Manage organizations, system health, and usage metrics.
             </p>
           </div>
           <span
             className="t-badge"
-            style={{ background: '#FEF2F2', color: '#B91C1C', borderColor: '#FECACA' }}
+            style={{
+              background: 'var(--color-error-bg)',
+              color: 'var(--color-error)',
+              borderColor: 'var(--color-error-border)',
+            }}
           >
             <ShieldAlert size={14} aria-hidden="true" />
-            <span>Blindness Mode Enforced</span>
+            <span>Privacy Mode Active</span>
           </span>
         </div>
 
-        <InlineAlert tone="info" title="Platform Admin Blindness Active">
-          Platform Administrators have zero access to private tender drafts, vendor proposal
-          contents, private S3 files, or AI text results.
+        <InlineAlert tone="info" title="Admin Privacy Protection">
+          Platform Administrators cannot view private tender drafts, vendor proposals, or
+          confidential documents.
         </InlineAlert>
 
         {section === 'overview' ? (

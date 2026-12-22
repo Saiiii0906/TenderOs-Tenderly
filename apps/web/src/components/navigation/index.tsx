@@ -152,9 +152,11 @@ export function Sidebar({
         display: 'flex',
         flexDirection: 'column',
         height: '100%',
-        backgroundColor: 'var(--color-nav-bg)',
-        color: 'var(--color-nav-text)',
+        backgroundColor: 'var(--color-sidebar-bg)',
+        color: 'var(--color-sidebar-text)',
+        borderRight: '1px solid var(--color-sidebar-border)',
         padding: '16px 12px',
+        transition: 'background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease',
       }}
     >
       <div
@@ -163,7 +165,7 @@ export function Sidebar({
           alignItems: 'center',
           justifyContent: 'space-between',
           padding: '4px 8px 16px',
-          borderBottom: '1px solid var(--color-nav-border)',
+          borderBottom: '1px solid var(--color-sidebar-border)',
         }}
       >
         <Link
@@ -172,7 +174,7 @@ export function Sidebar({
             display: 'flex',
             alignItems: 'center',
             gap: 10,
-            color: '#FFFFFF',
+            color: 'var(--color-sidebar-text)',
             textDecoration: 'none',
           }}
         >
@@ -180,7 +182,7 @@ export function Sidebar({
           {!collapsed ? (
             <div>
               <div style={{ fontWeight: 700, fontSize: '1rem', lineHeight: 1.1 }}>Tenderly</div>
-              <div style={{ fontSize: '0.7rem', color: 'var(--color-nav-text-muted)' }}>
+              <div style={{ fontSize: '0.7rem', color: 'var(--color-sidebar-text-muted)' }}>
                 {workspaceLabel}
               </div>
             </div>
@@ -194,7 +196,7 @@ export function Sidebar({
             style={{
               background: 'transparent',
               border: 'none',
-              color: '#FFFFFF',
+              color: 'var(--color-sidebar-text)',
               cursor: 'pointer',
               minWidth: 44,
               minHeight: 44,
@@ -214,7 +216,7 @@ export function Sidebar({
             style={{
               background: 'transparent',
               border: 'none',
-              color: 'var(--color-nav-text-muted)',
+              color: 'var(--color-sidebar-text-muted)',
               cursor: 'pointer',
               padding: 4,
               borderRadius: 6,
@@ -244,9 +246,12 @@ export function Sidebar({
               textDecoration: 'none',
               fontSize: '0.875rem',
               fontWeight: isActive ? 600 : 500,
-              color: isActive ? '#FFFFFF' : '#CBD5E1',
-              backgroundColor: isActive ? 'var(--color-nav-surface)' : 'transparent',
-              borderLeft: isActive ? '3px solid #14B8A6' : '3px solid transparent',
+              color: isActive
+                ? 'var(--color-sidebar-active-text)'
+                : 'var(--color-sidebar-text-muted)',
+              backgroundColor: isActive ? 'var(--color-sidebar-surface)' : 'transparent',
+              borderLeft: isActive ? '3px solid var(--color-accent)' : '3px solid transparent',
+              transition: 'background-color 0.15s ease, color 0.15s ease',
             })}
           >
             {item.icon}
@@ -261,19 +266,19 @@ export function Sidebar({
             marginTop: 'auto',
             padding: '10px 12px',
             borderRadius: 'var(--radius-md)',
-            background: '#1E293B',
-            border: '1px solid #334155',
+            background: 'var(--color-sidebar-footer-bg)',
+            border: '1px solid var(--color-sidebar-border)',
             fontSize: '0.75rem',
-            color: '#CBD5E1',
+            color: 'var(--color-sidebar-text-muted)',
           }}
         >
-          <div style={{ fontWeight: 600, color: '#5EEAD4' }}>
-            {isBlindAdmin ? 'Blindness Enforced' : 'ISO-27001 Sealed Vault'}
+          <div style={{ fontWeight: 600, color: 'var(--color-primary)' }}>
+            {isBlindAdmin ? 'Admin Privacy Mode' : 'Sealed Document Vault'}
           </div>
-          <div style={{ color: '#94A3B8', marginTop: 2 }}>
+          <div style={{ color: 'var(--color-sidebar-text-muted)', marginTop: 2 }}>
             {isBlindAdmin
-              ? 'Zero access to private drafts or bids'
-              : 'Encrypted Document Vault'}
+              ? 'Private bids and drafts are hidden'
+              : 'Encrypted storage active'}
           </div>
         </div>
       ) : null}
@@ -332,7 +337,13 @@ export function OrgSwitcher({
         value={activeMembership.id}
         onChange={(e) => onSwitch(e.target.value)}
         className="t-select"
-        style={{ minHeight: 36, padding: '4px 10px', fontSize: '0.8125rem', maxWidth: 290 }}
+        style={{
+          minHeight: 38,
+          minWidth: 220,
+          width: 'auto',
+          maxWidth: 'min(420px, 58vw)',
+          fontSize: '0.8125rem',
+        }}
       >
         {memberships.map((m) => (
           <option key={m.id} value={m.id}>

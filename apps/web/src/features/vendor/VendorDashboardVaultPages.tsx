@@ -261,8 +261,7 @@ export function VendorVaultAndProfilePage({
                 : 'Compliance Document Vault'}
             </h1>
             <p className="page-subtitle">
-              Reusable certificates are scanned in private S3 staging before entering AVAILABLE
-              state.
+              Upload and manage your company compliance certificates.
             </p>
           </div>
           <StatusBadge

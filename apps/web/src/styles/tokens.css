@@ -7,6 +7,18 @@
   --color-nav-text: #f8fafc;
   --color-nav-text-muted: #94a3b8;
 
+  /* Workspace Sidebar (Light Mode) */
+  --color-sidebar-bg: #ffffff;
+  --color-sidebar-surface: #f0fdfa;
+  --color-sidebar-border: #e2e8f0;
+  --color-sidebar-text: #0f172a;
+  --color-sidebar-text-muted: #475569;
+  --color-sidebar-active-text: #0f766e;
+  --color-sidebar-footer-bg: #f8fafc;
+
+  /* Custom Select Chevron */
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
   /* Primary Actions (#0F766E achieves >= 5.3:1 WCAG AA contrast for white button text) */
   --color-primary: #0f766e;
   --color-primary-hover: #115e59;
@@ -126,6 +138,17 @@
   --color-nav-border: #1e293b;
   --color-nav-text: #f8fafc;
   --color-nav-text-muted: #94a3b8;
+
+  /* Workspace Sidebar (Dark Mode) */
+  --color-sidebar-bg: #070d19;
+  --color-sidebar-surface: #111b2e;
+  --color-sidebar-border: #1e293b;
+  --color-sidebar-text: #f8fafc;
+  --color-sidebar-text-muted: #94a3b8;
+  --color-sidebar-active-text: #ffffff;
+  --color-sidebar-footer-bg: #111827;
+
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23cbd5e1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 
   --color-primary: #14b8a6;
   --color-primary-hover: #2dd4bf;
