@@ -570,7 +570,13 @@ function VendorProposalEditor({
                   <h2 style={{ fontSize: '1.05rem', fontWeight: 600 }}>
                     Cover 2 — Financial / BOQ Envelope
                   </h2>
-                  <span className="t-badge" style={{ background: '#F1F5F9', color: '#0F172A' }}>
+                  <span
+                    className="t-badge"
+                    style={{
+                      background: 'var(--color-surface-subtle)',
+                      color: 'var(--color-text-primary)',
+                    }}
+                  >
                     <Lock size={13} aria-hidden="true" />
                     <span>Locked Until Tech Qualification</span>
                   </span>

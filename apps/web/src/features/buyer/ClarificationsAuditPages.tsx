@@ -246,7 +246,7 @@ export function AuditTrailPage() {
                 id: e.id,
                 timestampUtc: e.timestampUtc,
                 title: e.summary,
-                actor: `${e.actorName} (${e.actorRole}) • ${e.resourceType} ${e.resourceId}`,
+                actor: e.actorName,
                 badge: e.action,
               }))}
             />

@@ -14,7 +14,6 @@ import {
   formatCountdown,
   formatFileSize,
   formatUtcTimestamp,
-  truncateHash,
 } from '../../utilities/formatters';
 import { Button, StatusBadge, type BadgeTone } from '../ui';
 import { EmptyState, Skeleton } from '../feedback';
@@ -268,10 +267,9 @@ export function DocumentList({
             <div style={{ minWidth: 200 }}>
               <div style={{ fontWeight: 600, fontSize: '0.875rem' }}>{file.originalFilename}</div>
               <div
-                className="mono"
-                style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}
+                style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)', marginTop: 2 }}
               >
-                {formatFileSize(file.byteSize)} • SHA-256: {truncateHash(file.sha256Checksum)}
+                {formatFileSize(file.byteSize)}
               </div>
               {file.rejectionReason ? (
                 <div style={{ fontSize: '0.75rem', color: 'var(--color-error)', marginTop: 2 }}>
@@ -361,11 +359,10 @@ export function Timeline({ entries }: { entries: TimelineEntry[] }) {
             {item.badge ? <StatusBadge label={item.badge} tone="info" /> : null}
           </div>
           <div
-            className="mono"
             style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}
           >
+            {item.actor ? `${item.actor} • ` : ''}
             {formatUtcTimestamp(item.timestampUtc)}
-            {item.actor ? ` • ${item.actor}` : ''}
           </div>
           {item.description ? (
             <div style={{ fontSize: '0.8125rem', color: 'var(--color-text-secondary)' }}>

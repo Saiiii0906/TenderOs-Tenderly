@@ -199,7 +199,7 @@ export function TenderDetailPage() {
                 {user && isVendor ? 'Open Proposal Workspace' : 'Sign In as Vendor to Apply'}
               </Link>
             ) : (
-              <StatusBadge label={`Submissions ${tender.status}`} tone="locked" />
+              <StatusBadge label="Submissions Closed" tone="locked" />
             )}
           </div>
         </div>

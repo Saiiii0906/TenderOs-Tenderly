@@ -212,7 +212,7 @@ export function OrgMembersGovernancePage() {
               id: e.id,
               timestampUtc: e.timestampUtc,
               title: e.summary,
-              actor: `${e.actorName} (${e.actorRole})`,
+              actor: e.actorName,
               badge: e.action,
             }))}
           />
@@ -514,7 +514,7 @@ export function PlatformAdminConsolePage({
                 id: e.id,
                 timestampUtc: e.timestampUtc,
                 title: e.summary,
-                actor: `${e.actorName} (${e.actorRole})`,
+                actor: e.actorName,
                 badge: e.action,
               }))}
             />

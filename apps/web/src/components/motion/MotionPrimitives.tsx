@@ -517,7 +517,7 @@ export function HeroWorkflowGraphic() {
           gap: 12,
         }}
       >
-        <span style={{ fontWeight: 700, fontSize: '0.9375rem', color: 'var(--color-nav-bg)' }}>
+        <span style={{ fontWeight: 700, fontSize: '0.9375rem', color: 'var(--color-text-primary)' }}>
           End-to-End Sealed Procurement Pipeline
         </span>
         <span
@@ -631,7 +631,7 @@ export function HeroWorkflowGraphic() {
                 style={{
                   fontSize: '0.72rem',
                   fontWeight: isActive ? 700 : 500,
-                  color: isActive ? '#0F172A' : '#64748B',
+                  color: isActive ? 'var(--color-text-primary)' : 'var(--color-text-muted)',
                   lineHeight: 1.2,
                 }}
               >
@@ -681,7 +681,7 @@ export function HeroWorkflowGraphic() {
                 >
                   STAGE {current.step}
                 </span>
-                <span style={{ fontWeight: 700, fontSize: '0.95rem', color: '#0F172A' }}>
+                <span style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--color-text-primary)' }}>
                   {current.title}
                 </span>
               </div>

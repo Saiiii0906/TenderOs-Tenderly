@@ -384,7 +384,7 @@ export function AwardDetailPage() {
                   id: e.id,
                   timestampUtc: e.timestampUtc,
                   title: e.summary,
-                  actor: `${e.actorName} (${e.actorRole})`,
+                  actor: e.actorName,
                   badge: e.action,
                 }))}
               />

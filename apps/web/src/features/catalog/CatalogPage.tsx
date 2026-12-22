@@ -37,12 +37,7 @@ export function CatalogPage() {
   const { data: buyerOrgs = [] } = useQuery({
     queryKey: ['public-buyer-directory'],
     queryFn: () =>
-      apiClient.listPublicBuyers
-        ? apiClient.listPublicBuyers()
-        : Promise.resolve([
-            { id: 'org-buyer-northstar', name: 'Northstar Public Transit' },
-            { id: 'org-buyer-metro', name: 'Metro Water & Power' },
-          ]),
+      apiClient.listPublicBuyers ? apiClient.listPublicBuyers() : Promise.resolve([]),
   });
 
   const { data, isLoading, isError, error, refetch } = useQuery({
