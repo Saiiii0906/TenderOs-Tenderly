@@ -327,7 +327,7 @@ export function VendorVaultAndProfilePage({
               onChange={(e) => setSummary(e.target.value)}
             />
             <TextInput
-              label="Annual Turnover (Decimal USD)"
+              label="Annual Turnover (USD)"
               defaultValue={profile?.annualTurnover ?? ''}
               onChange={(e) => setTurnover(e.target.value)}
             />
@@ -345,7 +345,7 @@ export function VendorVaultAndProfilePage({
             </div>
             <div>
               <Button loading={updateProfile.isPending} onClick={() => updateProfile.mutate()}>
-                Save Vendor Profile
+                Save Profile
               </Button>
             </div>
           </div>

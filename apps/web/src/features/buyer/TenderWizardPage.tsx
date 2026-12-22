@@ -439,16 +439,30 @@ function TenderWizardForm({ existingTender }: { existingTender?: Tender }) {
                 <div
                   key={r.id}
                   style={{
-                    padding: 12,
+                    padding: '14px 16px',
                     borderRadius: 'var(--radius-md)',
                     border: '1px solid var(--color-border)',
+                    background: 'var(--color-surface-subtle)',
                     display: 'grid',
-                    gridTemplateColumns: '110px 1fr auto',
-                    gap: 10,
-                    alignItems: 'center',
+                    gridTemplateColumns: 'auto minmax(0, 1fr) auto',
+                    gap: 12,
+                    alignItems: 'end',
                   }}
                 >
-                  <span className="mono" style={{ fontWeight: 600 }}>
+                  <span
+                    className="mono"
+                    style={{
+                      fontWeight: 600,
+                      fontSize: '0.8125rem',
+                      minHeight: 40,
+                      padding: '0 10px',
+                      borderRadius: 'var(--radius-sm)',
+                      background: 'var(--color-surface)',
+                      border: '1px solid var(--color-border)',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                    }}
+                  >
                     {r.code}
                   </span>
                   <TextInput
@@ -467,7 +481,8 @@ function TenderWizardForm({ existingTender }: { existingTender?: Tender }) {
                   />
                   <Button
                     size="sm"
-                    variant="ghost"
+                    variant="secondary"
+                    style={{ minHeight: 40 }}
                     onClick={() => {
                       setRequirements((prev) => prev.filter((item) => item.id !== r.id));
                       setDirty(true);

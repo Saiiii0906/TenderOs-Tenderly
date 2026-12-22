@@ -150,7 +150,8 @@ export function ProgressIndicator({
         style={{
           height: 8,
           borderRadius: '9999px',
-          background: '#E2E8F0',
+          background: 'var(--color-surface-subtle)',
+          border: '1px solid var(--color-border)',
           overflow: 'hidden',
         }}
       >
@@ -488,19 +489,23 @@ export function FileUploader({
           if (file) onSelectFile(file);
         }}
         style={{
-          border: `1px dashed ${error ? 'var(--color-error)' : 'var(--color-border-strong)'}`,
+          border: `1.5px dashed ${error ? 'var(--color-error)' : 'var(--color-border-strong)'}`,
           borderRadius: 'var(--radius-md)',
-          background: '#F8FAFC',
-          padding: '18px 16px',
+          background: 'var(--color-surface-subtle)',
+          color: 'var(--color-text-primary)',
+          padding: '22px 16px',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
           textAlign: 'center',
           gap: 8,
+          transition: 'border-color 0.2s ease, background-color 0.2s ease',
         }}
       >
-        <FileUp size={22} color="#0F766E" aria-hidden="true" />
-        <div style={{ fontWeight: 600, fontSize: '0.875rem' }}>{label}</div>
+        <FileUp size={22} color="var(--color-primary)" aria-hidden="true" />
+        <div style={{ fontWeight: 600, fontSize: '0.875rem', color: 'var(--color-text-primary)' }}>
+          {label}
+        </div>
         <div style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>{hint}</div>
         <input
           ref={inputRef}
