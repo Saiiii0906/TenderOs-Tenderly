@@ -26,12 +26,19 @@ export class S3StorageService implements OnModuleInit {
   private readonly signingClient: S3Client;
   private readonly bucket: string;
   private readonly storageProvider: string;
+  private readonly internalOriginPrefix: string | null;
+  private readonly publicPathPrefix: string | null;
 
   constructor(private readonly configService: ConfigService) {
     this.storageProvider = this.configService.get<string>('STORAGE_PROVIDER', 'minio');
     const region = this.configService.get<string>('S3_REGION', 'us-east-1');
     const internalEndpoint = this.configService.get<string>('S3_ENDPOINT');
     const publicEndpoint = this.configService.get<string>('S3_PUBLIC_ENDPOINT') || internalEndpoint;
+    const isRelativePublicProxy = Boolean(publicEndpoint && publicEndpoint.startsWith('/'));
+    this.internalOriginPrefix =
+      isRelativePublicProxy && internalEndpoint ? internalEndpoint.replace(/\/+$/, '') : null;
+    this.publicPathPrefix =
+      isRelativePublicProxy && publicEndpoint ? publicEndpoint.replace(/\/+$/, '') : null;
     const forcePathStyle = this.configService.get<boolean>('S3_FORCE_PATH_STYLE', true);
     const accessKeyId = this.configService.get<string>('S3_ACCESS_KEY_ID');
     const secretAccessKey = this.configService.get<string>('S3_SECRET_ACCESS_KEY');
@@ -48,12 +55,22 @@ export class S3StorageService implements OnModuleInit {
       ...(credentials ? { credentials } : {}),
     });
 
+    const signingEndpoint = isRelativePublicProxy ? internalEndpoint : publicEndpoint;
     this.signingClient = new S3Client({
       region,
-      ...(publicEndpoint ? { endpoint: publicEndpoint } : {}),
-      forcePathStyle,
+      ...(signingEndpoint ? { endpoint: signingEndpoint } : {}),
+      forcePathStyle: isRelativePublicProxy ? true : forcePathStyle,
       ...(credentials ? { credentials } : {}),
     });
+  }
+
+  private rewritePublicProxyUrl(signedUrl: string): string {
+    if (this.internalOriginPrefix && this.publicPathPrefix) {
+      if (signedUrl.startsWith(this.internalOriginPrefix)) {
+        return `${this.publicPathPrefix}${signedUrl.slice(this.internalOriginPrefix.length)}`;
+      }
+    }
+    return signedUrl;
   }
 
   getBucket(): string {
@@ -116,9 +133,10 @@ export class S3StorageService implements OnModuleInit {
       ContentType: params.contentType,
       ContentLength: params.contentLength,
     });
-    return getSignedUrl(this.signingClient, cmd, {
+    const url = await getSignedUrl(this.signingClient, cmd, {
       expiresIn: params.expiresInSeconds ?? 300,
     });
+    return this.rewritePublicProxyUrl(url);
   }
 
   async createPresignedDownloadUrl(params: {
@@ -134,9 +152,10 @@ export class S3StorageService implements OnModuleInit {
       ...(params.versionId ? { VersionId: params.versionId } : {}),
       ResponseContentDisposition: `attachment; filename="${safeFilename}"`,
     });
-    return getSignedUrl(this.signingClient, cmd, {
+    const url = await getSignedUrl(this.signingClient, cmd, {
       expiresIn: params.expiresInSeconds ?? 90,
     });
+    return this.rewritePublicProxyUrl(url);
   }
 
   async headObject(key: string): Promise<S3HeadMetadata | null> {

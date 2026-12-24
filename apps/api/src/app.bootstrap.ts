@@ -15,7 +15,8 @@ export function configureApp(app: INestApplication, options?: { enableSwagger?: 
     .filter(Boolean);
 
   const nodeEnv = config.get<string>('NODE_ENV', 'development');
-  if (nodeEnv === 'production' || nodeEnv === 'staging') {
+  const trustProxy = config.get<boolean>('TRUST_PROXY', false);
+  if (trustProxy || nodeEnv === 'production' || nodeEnv === 'staging') {
     const httpAdapter = app.getHttpAdapter();
     if (httpAdapter?.getType?.() === 'express') {
       (httpAdapter.getInstance() as express.Express).set('trust proxy', 1);

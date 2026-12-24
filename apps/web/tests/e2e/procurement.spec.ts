@@ -8,7 +8,17 @@ const QA_SCREENSHOT_DIR =
 
 async function signIn(page: Page, personaMatcher: RegExp) {
   await page.goto('/login');
-  await page.getByRole('button', { name: personaMatcher }).click();
+  const personas = [
+    ['Platform Admin [Blind]', 'platform.admin@tenderly.dev'],
+    ['Procurement Officer (Elena Vance)', 'officer@northstar.dev'],
+    ['Evaluator (Dr. Marcus Chen)', 'evaluator@northstar.dev'],
+    ['Vendor — Apex CleanGrid', 'vendor@apexcleangrid.dev'],
+    ['Org Admin Buyer (Clara Sterling)', 'org.admin@northstar.dev'],
+  ] as const;
+  const persona = personas.find(([name]) => personaMatcher.test(name));
+  if (!persona) throw new Error('Unknown test persona');
+  await page.getByLabel(/Email/i).fill(persona[1]);
+  await page.getByLabel(/^Password/i).fill('demo-password');
   await page.getByRole('button', { name: /^Sign In$/i }).click();
 }
 

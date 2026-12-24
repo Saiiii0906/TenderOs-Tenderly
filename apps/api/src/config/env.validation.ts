@@ -25,6 +25,7 @@ export const envSchema = z.object({
     .string()
     .min(32, 'MFA_ENCRYPTION_KEY must be at least 32 characters for AES-256-GCM encryption'),
   COOKIE_SECURE: boolString.default(false),
+  TRUST_PROXY: boolString.default(false),
   ALLOW_DEV_SEED: boolString.default(false),
   STORAGE_PROVIDER: z.enum(['minio', 'aws_s3']).default('minio'),
   S3_ENDPOINT: z.string().optional(),

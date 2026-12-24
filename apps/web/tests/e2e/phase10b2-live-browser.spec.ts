@@ -17,6 +17,12 @@ const procEnv =
   (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
 const LIVE_URL = procEnv.PLAYWRIGHT_LIVE_URL;
 const SEED_PASSWORD = procEnv.DEV_SEED_PASSWORD ?? 'TenderlyDev!2026';
+const CONTEXT_OPTIONS = LIVE_URL?.includes('ngrok')
+  ? {
+      viewport: { width: 1440, height: 900 },
+      extraHTTPHeaders: { 'ngrok-skip-browser-warning': 'true' },
+    }
+  : { viewport: { width: 1440, height: 900 } };
 
 function nodePdfBuffer(
   text = 'Bidders must hold ISO 27001 certification and INR 50 Lakh minimum turnover.',
@@ -74,7 +80,7 @@ test.describe('Phase 10B.2 — Live Browser Verification (http://127.0.0.1:8081)
     const c2File = `10b2-c2-${stamp}.pdf`;
 
     // 1. Buyer Officer signs in via UI, creates & publishes Two-Envelope QCBS tender
-    const buyerContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const buyerContext = await browser.newContext(CONTEXT_OPTIONS);
     const buyerPage = await buyerContext.newPage();
     await signIn(buyerPage, 'officer@northstar.dev', /\/buyer\/dashboard/);
 
@@ -159,7 +165,7 @@ test.describe('Phase 10B.2 — Live Browser Verification (http://127.0.0.1:8081)
     ).toBeVisible({ timeout: 10_000 });
 
     // 3. Vendor signs in, checks RBAC guard, uploads Cover 1 & Cover 2 PDFs, submits, reloads
-    const vendorContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const vendorContext = await browser.newContext(CONTEXT_OPTIONS);
     const vendorPage = await vendorContext.newPage();
     await signIn(vendorPage, 'vendor@apexcleangrid.dev', /\/vendor\/dashboard/);
 
@@ -238,7 +244,7 @@ test.describe('Phase 10B.2 — Live Browser Verification (http://127.0.0.1:8081)
     });
 
     // 6. Evaluator clears COI, scores Cover 1, waits for Cover 2 unlock, scores Cover 2, reloads
-    const evalContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const evalContext = await browser.newContext(CONTEXT_OPTIONS);
     const evalPage = await evalContext.newPage();
     await signIn(evalPage, 'evaluator@northstar.dev', /\/evaluations/);
 
@@ -288,7 +294,7 @@ test.describe('Phase 10B.2 — Live Browser Verification (http://127.0.0.1:8081)
       buyerPage.getByText(/Second Approver Required \(Separation of Duties\)/i),
     ).toBeVisible({ timeout: 10_000 });
 
-    const adminContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const adminContext = await browser.newContext(CONTEXT_OPTIONS);
     const adminPage = await adminContext.newPage();
     await signIn(adminPage, 'org.admin@northstar.dev', /\/buyer\/dashboard/);
     await adminPage.goto(`${LIVE_URL}/buyer/tenders/${tenderId}/award`);
@@ -305,7 +311,7 @@ test.describe('Phase 10B.2 — Live Browser Verification (http://127.0.0.1:8081)
     await expect(buyerPage.getByText(/Award: PUBLISHED/i).first()).toBeVisible({ timeout: 10_000 });
 
     // Public Award Notice persists after reload
-    const pubContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const pubContext = await browser.newContext(CONTEXT_OPTIONS);
     const pubPage = await pubContext.newPage();
     await pubPage.goto(`${LIVE_URL}/tenders/${tenderId}`);
     await pubPage.getByRole('tab', { name: /Award Notice/i }).click();

@@ -1,0 +1,33 @@
+# Isolated synthetic demo override for ngrok HTTPS exposure (port 8081 only).
+# Usage:
+#   NGROK_ORIGIN=https://<your-subdomain>.ngrok-free.app \
+#   docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d --build
+services:
+  postgres:
+    ports: !override
+      - '127.0.0.1:5432:5432'
+
+  minio:
+    ports: !override
+      - '127.0.0.1:9000:9000'
+      - '127.0.0.1:9001:9001'
+
+  mailpit:
+    ports: !override
+      - '127.0.0.1:1025:1025'
+      - '127.0.0.1:8025:8025'
+
+  api:
+    ports: !override
+      - '127.0.0.1:3000:3000'
+    environment:
+      NODE_ENV: staging
+      TRUST_PROXY: 'true'
+      SWAGGER_ENABLED: 'false'
+      ALLOW_DEV_SEED: 'false'
+      S3_PUBLIC_ENDPOINT: /s3
+      FRONTEND_ORIGIN: '${NGROK_ORIGIN:-http://127.0.0.1:8081},http://127.0.0.1:8081,http://localhost:8081'
+
+  web:
+    ports: !override
+      - '127.0.0.1:8081:80'

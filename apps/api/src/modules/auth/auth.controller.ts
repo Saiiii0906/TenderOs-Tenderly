@@ -36,8 +36,8 @@ export class AuthController {
     private readonly configService: ConfigService,
   ) {}
 
-  private setAuthCookies(res: Response, bundle: AuthSessionBundle): void {
-    const secure = this.configService.get<boolean>('COOKIE_SECURE', false);
+  private setAuthCookies(req: RequestWithPrincipal, res: Response, bundle: AuthSessionBundle): void {
+    const secure = Boolean(req.secure) || this.configService.get<boolean>('COOKIE_SECURE', false);
     const common = {
       secure,
       sameSite: 'lax' as const,
@@ -63,8 +63,8 @@ export class AuthController {
     });
   }
 
-  private clearAuthCookies(res: Response): void {
-    const secure = this.configService.get<boolean>('COOKIE_SECURE', false);
+  private clearAuthCookies(req: RequestWithPrincipal, res: Response): void {
+    const secure = Boolean(req.secure) || this.configService.get<boolean>('COOKIE_SECURE', false);
     res.clearCookie('tenderly_access', {
       path: '/api/v1',
       httpOnly: true,
@@ -99,7 +99,7 @@ export class AuthController {
       userAgent,
       requestId: req.requestId ?? 'unknown',
     });
-    this.setAuthCookies(res, bundle);
+    this.setAuthCookies(req, res, bundle);
     return bundle.payload;
   }
 
@@ -117,7 +117,7 @@ export class AuthController {
     const rawRefresh =
       typeof req.cookies?.tenderly_refresh === 'string' ? req.cookies.tenderly_refresh : undefined;
     const bundle = await this.authService.refresh(rawRefresh, dto, req.requestId ?? 'unknown');
-    this.setAuthCookies(res, bundle);
+    this.setAuthCookies(req, res, bundle);
     return bundle.payload;
   }
 
@@ -131,7 +131,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     await this.authService.logout(principal, req.requestId ?? 'unknown');
-    this.clearAuthCookies(res);
+    this.clearAuthCookies(req, res);
   }
 
   @Get('me')
