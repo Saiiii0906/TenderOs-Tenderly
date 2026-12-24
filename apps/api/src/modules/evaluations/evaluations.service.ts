@@ -813,27 +813,6 @@ export class EvaluationsService {
       });
       const techQualLocked =
         allResults.length > 0 && allResults.every((r) => r.techStatus !== 'PENDING');
-      if (techQualLocked) {
-        throw new ConflictException({
-          errorCode: 'TECH_QUAL_LOCKED',
-          message: 'Technical qualification is locked; technical scores can no longer be modified.',
-        });
-      }
-
-      const existingSubmitted = await tx.evaluationScore.count({
-        where: {
-          proposalId,
-          evaluatorAssignmentId: assignment.id,
-          status: 'SUBMITTED',
-        },
-      });
-      if (existingSubmitted > 0) {
-        throw new ConflictException({
-          errorCode: 'SCORES_ALREADY_SUBMITTED',
-          message:
-            'Submitted evaluation scores are immutable once recorded and cannot be altered or reverted to draft.',
-        });
-      }
 
       const latestVer = await tx.tenderVersion.findFirstOrThrow({
         where: { tenderId },
@@ -871,14 +850,50 @@ export class EvaluationsService {
         }
         return {
           criterionId: cId,
+          category: criterion.category,
           val,
           comment: entry.comment?.trim() ?? '',
         };
       });
 
+      const touchesTechnical = normalizedEntries.some((e) => e.category === 'TECHNICAL');
+      if (techQualLocked && (touchesTechnical || !cover2Opened)) {
+        throw new ConflictException({
+          errorCode: 'TECH_QUAL_LOCKED',
+          message: 'Technical qualification is locked; technical scores can no longer be modified.',
+        });
+      }
+
+      const targetCriterionIds = normalizedEntries.map((e) => e.criterionId);
+      const existingSubmitted = await tx.evaluationScore.count({
+        where: {
+          proposalId,
+          evaluatorAssignmentId: assignment.id,
+          status: 'SUBMITTED',
+          ...(targetCriterionIds.length > 0 ? { criteriaId: { in: targetCriterionIds } } : {}),
+        },
+      });
+      if (existingSubmitted > 0) {
+        throw new ConflictException({
+          errorCode: 'SCORES_ALREADY_SUBMITTED',
+          message:
+            'Submitted evaluation scores are immutable once recorded and cannot be altered or reverted to draft.',
+        });
+      }
+
       if (dto.submit) {
+        const isPostQualFinancial =
+          techQualLocked &&
+          cover2Opened &&
+          normalizedEntries.length > 0 &&
+          normalizedEntries.every((e) => e.category === 'FINANCIAL');
         const techCriteria = latestVer.criteria.filter((c) => c.category === 'TECHNICAL');
-        const requiredCriteria = techCriteria.length > 0 ? techCriteria : latestVer.criteria;
+        const finCriteria = latestVer.criteria.filter((c) => c.category === 'FINANCIAL');
+        const requiredCriteria = isPostQualFinancial
+          ? finCriteria
+          : techCriteria.length > 0
+            ? techCriteria
+            : latestVer.criteria;
         const providedIds = new Set(normalizedEntries.map((e) => e.criterionId));
         if (requiredCriteria.some((c) => !providedIds.has(c.id))) {
           throw new UnprocessableEntityException({
