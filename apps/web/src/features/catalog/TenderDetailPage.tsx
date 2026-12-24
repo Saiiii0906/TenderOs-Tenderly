@@ -131,7 +131,7 @@ export function TenderDetailPage() {
   const approvedSummary = aiJobs.find(
     (j) =>
       j.jobType === 'TENDER_SUMMARY' &&
-      j.status === 'COMPLETED' &&
+      (j.status === 'COMPLETED' || j.status === 'NEEDS_REVIEW') &&
       j.result?.reviewStatus === 'APPROVED' &&
       j.tenderVersionNumber === tender.currentVersion &&
       j.result?.summaryPayload,
@@ -141,7 +141,8 @@ export function TenderDetailPage() {
     (j) =>
       j.jobType === 'TENDER_SUMMARY' &&
       j.tenderVersionNumber === tender.currentVersion &&
-      j.status !== 'COMPLETED',
+      j.status !== 'COMPLETED' &&
+      j.result?.reviewStatus !== 'APPROVED',
   );
   const activeSummaryJob = approvedSummary
     ? undefined
