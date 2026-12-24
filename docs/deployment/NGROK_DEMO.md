@@ -9,8 +9,9 @@ This guide covers starting, operating, expiring, and shutting down an isolated s
 - **Single Public Entrypoint:** ngrok tunnels **only** `127.0.0.1:8081` (`tenderly-web`).
 - **Internal Port Isolation (`docker-compose.demo.yml`):** PostgreSQL (`5432`), MinIO (`9000`, `9001`), Mailpit (`1025`, `8025`), NestJS API (`3000`), and Python AI Worker (`8001`) are bound strictly to `127.0.0.1`.
 - **Same-Origin HTTPS Storage Proxy (`/s3/`):**
-  - `S3_PUBLIC_ENDPOINT=/s3` causes `S3StorageService` to sign presigned URLs against `minio:9000` and rewrite the returned URL prefix to `/s3`.
-  - Nginx proxies `/s3/` to `http://minio:9000/` with `Host minio:9000`, enabling external browsers to upload (`PUT`) and download (`GET`) documents over same-origin HTTPS without mixed-content errors or exposing MinIO to the internet.
+  - `S3_PUBLIC_ENDPOINT=/s3` causes `S3StorageService` to sign presigned URLs against `minio:9000` (with `forcePathStyle: true`) and rewrite the returned URL prefix to `/s3`.
+  - Nginx proxies `/s3/` to `http://minio:9000/` with `Host minio:9000`, enabling external browsers to upload (`PUT`) and download (`GET`) documents over same-origin HTTPS without mixed-content errors or exposing MinIO directly.
+  - MinIO Console (`9001`) is never proxied by Nginx (`127.0.0.1` only), and `/s3/`, `/s3/minio/v2/health/live`, bucket listing, and unsigned `GET`/`PUT` requests all return `403 Forbidden`.
 - **Trusted Proxy, Secure Cookies & Disabled Dev Shortcuts:**
   - Nginx preserves ngrok's `X-Forwarded-Proto: https` header on `/api/`.
   - `app.bootstrap.ts` enables `trust proxy` (`TRUST_PROXY=true`).

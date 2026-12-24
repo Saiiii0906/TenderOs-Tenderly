@@ -6,6 +6,9 @@ Tenderly is an enterprise-grade, multi-tenant eProcurement platform where buying
 
 ## Preview
 
+> **Live Demo (Ephemeral ngrok HTTPS Tunnel):** [https://unmatched-clustered-unworldly.ngrok-free.dev](https://unmatched-clustered-unworldly.ngrok-free.dev)  
+> *Note: External visitors on free-tier ngrok will see ngrok's one-click **Visit Site** interstitial. See [NGROK_DEMO.md](docs/deployment/NGROK_DEMO.md) for startup, shutdown, and credential rotation.*
+
 <p align="center">
   <img src="webapp_demo/preview.gif" alt="Tenderly App Auto-Scrolling Preview (Landing, Sign-In, Organization Onboarding, Buyer Dashboard)" width="900" />
 </p>
